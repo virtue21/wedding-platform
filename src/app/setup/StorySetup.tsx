@@ -225,11 +225,7 @@ export default function StorySetup({ weddingId, initialSlides, canIllustrate = f
 
   return (
     <div className="space-y-6">
-      <div className="bg-white rounded-2xl border border-rose-50 shadow-sm p-6">
-        <h2 className="font-serif text-2xl font-semibold text-stone-800 mb-1">Your love story</h2>
-        <p className="text-sm text-stone-400 mb-5">
-          Tell your story in your own words — our AI will turn it into beautiful slides for your guests.
-        </p>
+      <div>
 
         <textarea
           value={storyText}
