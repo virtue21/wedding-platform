@@ -9,6 +9,18 @@ export default function PhoneInput() {
   const [touched, setTouched] = useState(false)
   const invalid = touched && !!value && !isValidPhoneNumber(value)
 
+  // Nigerian mobiles are exactly 10 digits after +234. The phone library
+  // allows up to 14 for Nigeria (special/landline formats), so cap it here:
+  // drop a leading 0 and ignore any digit past the 10th.
+  function handleChange(v?: Value) {
+    if (v && v.startsWith('+234')) {
+      const digits = v.slice(4).replace(/\D/g, '').replace(/^0+/, '').slice(0, 10)
+      setValue(('+234' + digits) as Value)
+      return
+    }
+    setValue(v)
+  }
+
   return (
     <div>
       <label className="block text-sm font-medium text-stone-700 mb-1">
@@ -21,7 +33,7 @@ export default function PhoneInput() {
           international
           defaultCountry="NG"
           value={value}
-          onChange={setValue}
+          onChange={handleChange}
           required
           // Stops typing once the number is as long as that country allows
           // (10 digits after +234 for Nigeria)

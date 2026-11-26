@@ -42,7 +42,8 @@ export async function submitRsvp(slug: string, formData: FormData) {
   // number is +234 followed by exactly 10 digits) and store it in one
   // standard form, so "+234 0801…" and "+234 801…" count as the same guest.
   const parsedPhone = parsePhoneNumberFromString(rawPhone)
-  if (!parsedPhone || !parsedPhone.isValid()) {
+  const ngWrongLength = parsedPhone?.countryCallingCode === '234' && parsedPhone.nationalNumber.length !== 10
+  if (!parsedPhone || !parsedPhone.isValid() || ngWrongLength) {
     redirect(`/${slug}/rsvp?error=${encodeURIComponent('Please enter a valid phone number. Nigerian numbers have 10 digits after +234 (e.g. +234 801 234 5678).')}`)
   }
   const phone = parsedPhone.number
