@@ -7,7 +7,6 @@ import NotesSection from './NotesSection'
 import PhotosSection from './PhotosSection'
 import StorySection from './StorySection'
 import GuestHome from './GuestHome'
-import GuestMusic from './GuestMusic'
 import Celebration from './Celebration'
 
 type Tab = 'home' | 'story' | 'wishes' | 'moments'
@@ -63,19 +62,18 @@ export default function WeddingPageClient({
   return (
     <div className="min-h-screen bg-[#fdf8f4]">
       <Celebration />
-      {wedding.music_url && <GuestMusic src={wedding.music_url} />}
       {/* Sticky top nav — hidden on Home, where the hero already carries
           the couple's names and the RSVP action */}
       <header className={`fixed top-0 left-0 right-0 z-20 bg-white/90 backdrop-blur-md border-b border-rose-50 ${activeTab === 'home' ? 'hidden' : ''}`}>
         <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
           <span className="font-serif text-stone-800 text-base">{brideName} & {groomName}</span>
           {wedding.rsvp_enabled && (
-            <a
+            <Link
               href={`/${slug}/rsvp`}
               className="px-4 py-2 bg-rose-500 hover:bg-rose-600 text-white text-sm font-medium rounded-xl transition-colors"
             >
               RSVP
-            </a>
+            </Link>
           )}
         </div>
       </header>

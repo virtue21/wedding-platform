@@ -266,12 +266,12 @@ export default function GuestHome({
         {/* The one rose action on the screen */}
         {wedding.rsvp_enabled && (
           confirmed ? (
-            <a href={`/${slug}/rsvp`} style={{ ...ghostBtn, width: '100%', padding: '15px 20px', fontSize: 15, textAlign: 'center' }}>
+            <Link href={`/${slug}/rsvp`} style={{ ...ghostBtn, width: '100%', padding: '15px 20px', fontSize: 15, textAlign: 'center' }}>
               Change your response
-            </a>
+            </Link>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <a
+              <Link
                 href={`/${slug}/rsvp`}
                 style={{
                   width: '100%', padding: '15px 20px', background: '#e11d48', color: '#fff',
@@ -280,7 +280,7 @@ export default function GuestHome({
                 }}
               >
                 Confirm your attendance
-              </a>
+              </Link>
               {deadline && (
                 <div style={{ textAlign: 'center', fontSize: 12, color: '#a8a29e' }}>Please reply by {deadline}</div>
               )}

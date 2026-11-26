@@ -15,6 +15,12 @@ export default function Celebration() {
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    // Once per visit, not every time a guest comes back from the registry
+    try {
+      const key = `nemi_celebrated:${location.pathname}`
+      if (sessionStorage.getItem(key)) return
+      sessionStorage.setItem(key, '1')
+    } catch {}
     const mk = (n: number, big: boolean): Piece[] => Array.from({ length: n }, () => ({
       left: rand(2, 95),
       delay: rand(0, big ? 1.2 : 0.8),
