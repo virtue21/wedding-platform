@@ -12,6 +12,8 @@ type Props = {
   guestName?: string | null
   guestPhone?: string | null
   trigger?: React.ReactNode
+  /** Skip the trigger button and show payment details straight away. */
+  autoOpen?: boolean
 }
 
 const CRYPTO_CURRENCIES = ['USDT', 'USDC']
@@ -55,9 +57,11 @@ function CopyIcon({ value }: { value: string }) {
 
 type Step = 'idle' | 'currency' | 'details' | 'receipt' | 'done'
 
-export default function BankDetails({ weddingId, paymentMethods, itemId, price, guestName, guestPhone, trigger }: Props) {
-  const [step, setStep]                 = useState<Step>('idle')
-  const [selectedMethod, setSelected]   = useState<WeddingPaymentMethod | null>(null)
+export default function BankDetails({ weddingId, paymentMethods, itemId, price, guestName, guestPhone, trigger, autoOpen = false }: Props) {
+  const single = paymentMethods.length === 1
+  const startStep: Step = !autoOpen ? 'idle' : single ? 'details' : 'currency'
+  const [step, setStep]                 = useState<Step>(startStep)
+  const [selectedMethod, setSelected]   = useState<WeddingPaymentMethod | null>(autoOpen && single ? paymentMethods[0] : null)
   const [customAmount, setCustomAmount] = useState('')
   const [name, setName]                 = useState(guestName ?? '')
   const [phone, setPhone]               = useState(guestPhone ?? '')
@@ -82,7 +86,12 @@ export default function BankDetails({ weddingId, paymentMethods, itemId, price, 
     }
   }
 
-  const close = () => { setStep('idle'); setPreview(null); setError(''); setSelected(null) }
+  const close = () => {
+    setPreview(null); setError('')
+    // Auto-opened panels go back to their starting view instead of a button
+    if (autoOpen) { setStep(startStep); setSelected(single ? paymentMethods[0] : null) }
+    else { setStep('idle'); setSelected(null) }
+  }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
