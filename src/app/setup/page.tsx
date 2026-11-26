@@ -1,5 +1,4 @@
 import { redirect } from 'next/navigation'
-import Image from 'next/image'
 import { createClient } from '@/lib/supabase/server'
 import AdminShell from '@/app/admin/AdminShell'
 import { CreditCard, Mail } from 'lucide-react'
@@ -7,13 +6,14 @@ import { saveWeddingSetup } from './actions'
 import { slugify } from '@/lib/slugify'
 import SlugField from './SlugField'
 import QRDownload from './QRDownload'
-import VenueSearch from '@/components/VenueSearch'
+import LocationsEditor from './LocationsEditor'
+import MusicUpload from './MusicUpload'
 import PaymentMethodsSection from './PaymentMethodsSection'
 import CoverImageUpload from './CoverImageUpload'
 import StorySetup from './StorySetup'
 import SetupTracker from './SetupTracker'
 import type { Database } from '@/lib/supabase/database.types'
-import type { WeddingStorySlide } from '@/lib/supabase/database.types'
+import type { WeddingStorySlide, WeddingLocation } from '@/lib/supabase/database.types'
 import { isSubscriptionActive } from '@/lib/subscription'
 import { storyImagesEntitlement } from '@/lib/storyImages'
 
@@ -45,6 +45,10 @@ export default async function SetupPage({
   const wedding        = weddingResult.data as WeddingRow | null
   const paymentMethods = (paymentMethodsResult.data ?? []) as import('@/lib/supabase/database.types').WeddingPaymentMethod[]
   const storySlides    = (storySlidesResult.data ?? []) as WeddingStorySlide[]
+  const { data: locationRows } = weddingResult.data
+    ? await supabase.from('wedding_locations').select('*').eq('wedding_id', weddingResult.data.id).order('sort_order')
+    : { data: [] }
+  const locations = (locationRows ?? []) as WeddingLocation[]
 
   const subActive = wedding ? await isSubscriptionActive(wedding.id) : false
   // Hidden entirely unless the couple's plan includes it — no teasing a
@@ -144,29 +148,6 @@ export default async function SetupPage({
               </div>
               <div>
                 <label className="block text-xs font-medium text-stone-400 uppercase tracking-wide mb-1.5">
-                  Venue name
-                </label>
-                <input name="venue_name" type="text" defaultValue={wedding?.venue_name ?? ''} placeholder="Eko Hotel, Lagos" className="input" />
-              </div>
-            </div>
-
-            {/* Ceremony timing, dress code and reply-by — all optional,
-                each renders a row on the guest page when filled */}
-            <div className="grid grid-cols-3 gap-4">
-              <div>
-                <label className="block text-xs font-medium text-stone-400 uppercase tracking-wide mb-1.5">
-                  Ceremony time
-                </label>
-                <input name="ceremony_time" type="text" defaultValue={wedding?.ceremony_time ?? ''} placeholder="2:00 pm" className="input" />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-stone-400 uppercase tracking-wide mb-1.5">
-                  Doors open
-                </label>
-                <input name="doors_time" type="text" defaultValue={wedding?.doors_time ?? ''} placeholder="1:30 pm" className="input" />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-stone-400 uppercase tracking-wide mb-1.5">
                   Reply by
                 </label>
                 <input name="rsvp_deadline" type="date" defaultValue={wedding?.rsvp_deadline ?? ''} className="input" />
@@ -180,13 +161,9 @@ export default async function SetupPage({
               <input name="dress_code" type="text" defaultValue={wedding?.dress_code ?? ''} placeholder="Garden formal · blush and cream" className="input" />
             </div>
 
-            {/* Venue address with map autocomplete */}
-            <VenueSearch
-              defaultAddress={wedding?.venue_address ?? ''}
-              defaultLat={wedding?.venue_lat ?? undefined}
-              defaultLng={wedding?.venue_lng ?? undefined}
-              defaultState={wedding?.venue_state ?? ''}
-            />
+            <p className="text-xs text-stone-400">
+              Venues and times are set per location (church, reception…) in the Locations section below.
+            </p>
 
             <SlugField defaultValue={defaultSlug} />
 
@@ -227,6 +204,19 @@ export default async function SetupPage({
           </form>
         </section>
 
+        {/* Locations */}
+        <section className="card">
+          <h2 className="heading-serif text-2xl font-semibold mb-1">Locations</h2>
+          <p className="text-sm text-stone-400 mb-5">
+            Add each place guests need to be — church, reception and so on — with its own venue and time.
+          </p>
+          {wedding ? (
+            <LocationsEditor initial={locations} />
+          ) : (
+            <p className="text-sm text-stone-400">Save your wedding details above first.</p>
+          )}
+        </section>
+
         {/* Payment Methods */}
         <section className="card">
           <h2 className="heading-serif text-2xl font-semibold mb-1">Payment methods for cash gifts</h2>
@@ -244,13 +234,18 @@ export default async function SetupPage({
           <h2 className="heading-serif text-2xl font-semibold mb-1">Cover image</h2>
           <p className="text-sm text-stone-400 mb-5">Shown as the banner on your wedding page.</p>
 
-          {wedding?.cover_image_url && (
-            <div className="mb-4 rounded-xl overflow-hidden border border-rose-50 aspect-[3/1] relative">
-              <Image src={wedding.cover_image_url} alt="Cover" fill className="object-cover" />
-            </div>
-          )}
+          <CoverImageUpload userId={user.id} currentUrl={wedding?.cover_image_url ?? null} />
+        </section>
 
-          <CoverImageUpload />
+        {/* Background music */}
+        <section className="card">
+          <h2 className="heading-serif text-2xl font-semibold mb-1">Background music</h2>
+          <p className="text-sm text-stone-400 mb-5">A song that plays while guests browse your wedding page.</p>
+          {wedding ? (
+            <MusicUpload userId={user.id} currentUrl={wedding.music_url ?? null} />
+          ) : (
+            <p className="text-sm text-stone-400">Save your wedding details above first.</p>
+          )}
         </section>
 
         {/* Love Story */}
