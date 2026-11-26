@@ -8,6 +8,8 @@ const COLORS = ['#f43f5e', '#fb7185', '#fda4af', '#f59e0b', '#fde68a', '#a78bfa'
 
 type Piece = { left: number; delay: number; dur: number; color: string; size: number; rot: number; drift: number }
 
+let celebrated = false
+
 function rand(a: number, b: number) { return a + Math.random() * (b - a) }
 
 export default function Celebration() {
@@ -15,12 +17,11 @@ export default function Celebration() {
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    // Once per visit, not every time a guest comes back from the registry
-    try {
-      const key = `nemi_celebrated:${location.pathname}`
-      if (sessionStorage.getItem(key)) return
-      sessionStorage.setItem(key, '1')
-    } catch {}
+    // Plays on every fresh page load, but not again when a guest comes
+    // back from the registry within the same visit (module state survives
+    // in-app navigation, resets on reload).
+    if (celebrated) return
+    celebrated = true
     const mk = (n: number, big: boolean): Piece[] => Array.from({ length: n }, () => ({
       left: rand(2, 95),
       delay: rand(0, big ? 1.2 : 0.8),
