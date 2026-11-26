@@ -1,5 +1,7 @@
 'use server'
 
+import { parsePhoneNumberFromString } from 'libphonenumber-js/max'
+
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
@@ -26,7 +28,15 @@ export async function submitRsvp(slug: string, formData: FormData) {
 
   const { brideName, groomName } = await getCoupleNames(wedding.user_id)
 
-  const phone = (formData.get('phone') as string).trim()
+  const rawPhone = ((formData.get('phone') as string) || '').trim()
+  // Check the number has the right length for its country (a Nigerian
+  // number is +234 followed by exactly 10 digits) and store it in one
+  // standard form, so "+234 0801…" and "+234 801…" count as the same guest.
+  const parsedPhone = parsePhoneNumberFromString(rawPhone)
+  if (!parsedPhone || !parsedPhone.isValid()) {
+    redirect(`/${slug}/rsvp?error=${encodeURIComponent('Please enter a valid phone number. Nigerian numbers have 10 digits after +234 (e.g. +234 801 234 5678).')}`)
+  }
+  const phone = parsedPhone.number
   const email = ((formData.get('email') as string) || '').trim().toLowerCase() || null
   if (!email) redirect(`/${slug}/rsvp?error=${encodeURIComponent('Please enter your email address.')}`)
 

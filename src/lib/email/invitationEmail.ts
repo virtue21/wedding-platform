@@ -45,7 +45,9 @@ function mapUrl(l: { lat: number | null; lng: number | null; name: string | null
   return q ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}` : null
 }
 
-const SERIF = `'Cormorant Garamond','Playfair Display',Georgia,'Times New Roman',serif`
+// Gmail, Yahoo and Outlook ignore web fonts, so stick to Georgia — it
+// looks the same in every inbox instead of differing per app.
+const SERIF = `Georgia,'Times New Roman',serif`
 const SANS  = `'Helvetica Neue',Helvetica,Arial,sans-serif`
 
 export function buildInvitationEmail(data: InvitationEmailData): string {
@@ -55,6 +57,8 @@ export function buildInvitationEmail(data: InvitationEmailData): string {
   const muted = '#8a7f76'
   const paper = '#fffdf9'
   const hair = mix(p.accent, 0.65)
+  const backdrop = mix(p.accent, 0.8)   // coloured page behind the card
+  const tint = mix(p.accent, 0.92)      // panel behind date & venues
 
   const { weekday, day, month, year } = dateParts(weddingDate)
 
@@ -116,15 +120,19 @@ export function buildInvitationEmail(data: InvitationEmailData): string {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light only" />
   <title>${esc(brideName)} &amp; ${esc(groomName)} — Wedding Invitation</title>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
 </head>
-<body style="margin:0;padding:0;background:${p.soft};">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${p.soft};padding:36px 12px 44px;">
+<body style="margin:0;padding:0;background:${backdrop};">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${backdrop};padding:28px 12px 40px;">
     <tr><td align="center">
+
+      <!-- Flourish above the card -->
+      <p style="margin:0 0 6px;font-family:${SERIF};font-size:18px;letter-spacing:0.6em;color:${p.accent};">&#10047; &#10086; &#10047;</p>
+      <p style="margin:0 0 20px;font-family:${SANS};font-size:11px;font-weight:700;letter-spacing:0.32em;text-transform:uppercase;color:${p.accent};">You&rsquo;re invited</p>
 
       <!-- Invitation card with a double hairline frame -->
       <table role="presentation" width="600" cellpadding="0" cellspacing="0"
              style="max-width:600px;width:100%;background:${paper};border:1px solid ${hair};">
+        <tr><td style="height:6px;background:${p.accent};font-size:0;line-height:0;">&nbsp;</td></tr>
         <tr><td style="padding:8px;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${hair};">
 
@@ -145,7 +153,7 @@ export function buildInvitationEmail(data: InvitationEmailData): string {
             </td></tr>
 
             <!-- Date, set like a printed invitation -->
-            <tr><td style="padding:34px 36px 0;">
+            <tr><td style="padding:34px 36px 0;background:${tint};border-top:1px solid ${hair};">
               <table role="presentation" align="center" cellpadding="0" cellspacing="0">
                 <tr>
                   <td style="width:150px;text-align:right;padding-right:18px;border-top:1px solid ${hair};border-bottom:1px solid ${hair};">
@@ -162,16 +170,18 @@ export function buildInvitationEmail(data: InvitationEmailData): string {
             </td></tr>
 
             ${locations.length ? `
-            <tr><td style="padding:34px 36px 0;">
+            <tr><td style="padding:34px 36px 0;background:${tint};">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${locationRows}</table>
             </td></tr>` : ''}
 
             ${dressCode ? `
-            <tr><td style="padding:30px 36px 0;text-align:center;">
+            <tr><td style="padding:30px 36px 0;background:${tint};text-align:center;">
               <p style="margin:0 0 6px;font-family:${SANS};font-size:10px;font-weight:700;letter-spacing:0.22em;text-transform:uppercase;color:${p.accent};">Dress code</p>
               <p style="margin:0;font-family:${SERIF};font-style:italic;font-size:19px;color:${ink};">${esc(dressCode)}</p>
               ${swatches}
             </td></tr>` : ''}
+
+            <tr><td style="height:32px;background:${tint};border-bottom:1px solid ${hair};font-size:0;line-height:0;">&nbsp;</td></tr>
 
             <tr><td style="padding:36px 36px 0;text-align:center;">
               ${btn(calendarUrl, 'Save the date', true)}
