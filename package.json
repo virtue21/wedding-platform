@@ -25,7 +25,8 @@
     "react-easy-crop": "^5.4.2",
     "react-leaflet": "^4.2.1",
     "react-phone-number-input": "^3.4.17",
-    "resend": "^6.12.4"
+    "resend": "^6.12.4",
+    "sharp": "^0.34.5"
   },
   "devDependencies": {
     "@types/mixpanel-browser": "^2.60.0",

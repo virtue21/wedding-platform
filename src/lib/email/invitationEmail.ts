@@ -25,6 +25,8 @@ export interface InvitationEmailData {
   locations?:    InvitationLocation[]
   dressCode?:    string | null
   guestPageUrl?: string | null
+  /** Site origin used to load the decorative images (florals, bells). */
+  assetBaseUrl?: string
 }
 
 const esc = (s: string) =>
@@ -52,6 +54,7 @@ const SANS  = `'Helvetica Neue',Helvetica,Arial,sans-serif`
 
 export function buildInvitationEmail(data: InvitationEmailData): string {
   const { guestName, brideName, groomName, weddingDate, coverImageUrl, calendarUrl, dressCode, guestPageUrl } = data
+  const base = (data.assetBaseUrl ?? 'https://nemiplanner.xyz').replace(/\/$/, '')
   const p = paletteFromDressCode(dressCode)
   const ink = '#2b2420'
   const muted = '#8a7f76'
@@ -59,6 +62,7 @@ export function buildInvitationEmail(data: InvitationEmailData): string {
   const hair = mix(p.accent, 0.65)
   const backdrop = mix(p.accent, 0.8)   // coloured page behind the card
   const tint = mix(p.accent, 0.92)      // panel behind date & venues
+  const art = (kind: string) => `${base}/api/email-art/${kind}?c=${p.accent.slice(1)}&v=2`
 
   const { weekday, day, month, year } = dateParts(weddingDate)
 
@@ -72,7 +76,7 @@ export function buildInvitationEmail(data: InvitationEmailData): string {
   // Full photo, as the couple cropped it in Setup — no fixed height, so
   // nothing gets cut off.
   const header = coverImageUrl
-    ? `<tr><td style="padding:28px 28px 0;">
+    ? `<tr><td style="padding:0 28px;">
          <img src="${esc(coverImageUrl)}" alt="${esc(brideName)} &amp; ${esc(groomName)}" width="544"
               style="display:block;width:100%;max-width:544px;height:auto;border-radius:6px;border:0;" />
        </td></tr>`
@@ -136,9 +140,14 @@ export function buildInvitationEmail(data: InvitationEmailData): string {
         <tr><td style="padding:8px;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${hair};">
 
+            <tr><td style="padding:0;line-height:0;font-size:0;">
+              <img src="${art('florals')}" alt="" width="582" style="display:block;width:100%;height:auto;border:0;" />
+            </td></tr>
+
             ${header}
 
-            <tr><td style="padding:40px 36px 0;text-align:center;">
+            <tr><td style="padding:32px 36px 0;text-align:center;">
+              <img src="${art('bells')}" alt="" width="160" style="display:block;margin:0 auto 14px;width:160px;height:auto;border:0;" />
               <p style="margin:0 0 22px;font-family:${SANS};font-size:10px;font-weight:600;letter-spacing:0.3em;text-transform:uppercase;color:${muted};">
                 Together with their families
               </p>
@@ -198,6 +207,9 @@ export function buildInvitationEmail(data: InvitationEmailData): string {
               <p style="margin:20px 0 0;font-family:${SERIF};font-style:italic;font-size:17px;color:${muted};">
                 We can&rsquo;t wait to celebrate with you.
               </p>
+            </td></tr>
+            <tr><td style="padding:0;line-height:0;font-size:0;">
+              <img src="${art('florals-bottom')}" alt="" width="582" style="display:block;width:100%;height:auto;border:0;" />
             </td></tr>
 
           </table>
