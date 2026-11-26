@@ -19,7 +19,17 @@ async function cropToBlob(src: string, area: Area, maxWidth: number): Promise<Bl
   canvas.width = Math.round(area.width * scale)
   canvas.height = Math.round(area.height * scale)
   const ctx = canvas.getContext('2d')!
-  ctx.drawImage(img, area.x, area.y, area.width, area.height, 0, 0, canvas.width, canvas.height)
+  // When zoomed out past the edges, fill the gaps with a soft blurred copy
+  // of the photo instead of black bars, so heads/full bodies can fit.
+  const outside = area.x < 0 || area.y < 0 || area.x + area.width > img.naturalWidth || area.y + area.height > img.naturalHeight
+  if (outside) {
+    const cover = Math.max(canvas.width / img.naturalWidth, canvas.height / img.naturalHeight)
+    const bw = img.naturalWidth * cover, bh = img.naturalHeight * cover
+    ctx.filter = 'blur(24px) brightness(0.9)'
+    ctx.drawImage(img, (canvas.width - bw) / 2 - 40, (canvas.height - bh) / 2 - 40, bw + 80, bh + 80)
+    ctx.filter = 'none'
+  }
+  ctx.drawImage(img, -area.x * scale, -area.y * scale, img.naturalWidth * scale, img.naturalHeight * scale)
   return new Promise((resolve, reject) =>
     canvas.toBlob(b => (b ? resolve(b) : reject(new Error('Could not process image'))), 'image/jpeg', 0.86)
   )
@@ -80,20 +90,21 @@ export default function ImageCropModal({ file, aspect, title = 'Adjust photo', m
 
   return (
     <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div className="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl">
+      <div className="bg-white w-full sm:max-w-2xl rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl">
         <div className="px-5 pt-5 pb-3">
           <h3 className="font-serif text-xl text-stone-800">{title}</h3>
-          <p className="text-xs text-stone-400 mt-0.5">Drag to reposition, use the slider to zoom.</p>
+          <p className="text-xs text-stone-400 mt-0.5">Drag to reposition. Slide left to zoom out and fit everyone in.</p>
         </div>
 
-        <div className="relative w-full bg-stone-900" style={{ height: 340 }}>
+        <div className="relative w-full bg-stone-900" style={{ height: 420 }}>
           {src && (
             <Cropper
               image={src}
               crop={crop}
               zoom={zoom}
               aspect={aspect}
-              minZoom={1}
+              minZoom={0.4}
+              restrictPosition={false}
               maxZoom={4}
               onCropChange={setCrop}
               onZoomChange={setZoom}
@@ -117,7 +128,7 @@ export default function ImageCropModal({ file, aspect, title = 'Adjust photo', m
             <span className="text-xs text-stone-400 w-10">Zoom</span>
             <input
               type="range"
-              min={1}
+              min={0.4}
               max={4}
               step={0.01}
               value={zoom}
