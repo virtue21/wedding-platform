@@ -1,3 +1,14 @@
+import { paletteFromDressCode } from './dressCodePalette'
+
+export interface InvitationLocation {
+  label:    string
+  time:     string | null
+  name:     string | null
+  address:  string | null
+  lat:      number | null
+  lng:      number | null
+}
+
 export interface InvitationEmailData {
   guestName:     string
   brideName:     string
@@ -10,335 +21,191 @@ export interface InvitationEmailData {
   coverImageUrl: string | null
   weddingId:     string
   calendarUrl:   string
+  /** All event locations (church, reception…). Falls back to venue* when empty. */
+  locations?:    InvitationLocation[]
+  dressCode?:    string | null
+  guestPageUrl?: string | null
 }
 
-function formatDate(iso: string): string {
+const esc = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+function dateParts(iso: string) {
   const d = new Date(iso + 'T12:00:00')
-  return d.toLocaleDateString('en-NG', {
-    weekday: 'long',
-    year:    'numeric',
-    month:   'long',
-    day:     'numeric',
-  })
+  return {
+    weekday: d.toLocaleDateString('en-NG', { weekday: 'long' }),
+    day:     String(d.getDate()),
+    month:   d.toLocaleDateString('en-NG', { month: 'long' }),
+    year:    String(d.getFullYear()),
+  }
 }
 
-function formatDayNumber(iso: string): string {
-  return new Date(iso + 'T12:00:00').getDate().toString()
+function mapUrl(l: { lat: number | null; lng: number | null; name: string | null; address: string | null }) {
+  const q = l.lat && l.lng ? `${l.lat},${l.lng}` : [l.name, l.address].filter(Boolean).join(', ')
+  return q ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}` : null
 }
 
-function formatMonthYear(iso: string): string {
-  return new Date(iso + 'T12:00:00').toLocaleDateString('en-NG', { month: 'long', year: 'numeric' })
-}
-
-function mapUrl(lat: number | null, lng: number | null, address: string | null): string | null {
-  if (lat && lng) return `https://maps.google.com/?q=${lat},${lng}`
-  if (address)    return `https://maps.google.com/?q=${encodeURIComponent(address)}`
-  return null
-}
+const SERIF = `'Cormorant Garamond','Playfair Display',Georgia,'Times New Roman',serif`
+const SANS  = `'Helvetica Neue',Helvetica,Arial,sans-serif`
 
 export function buildInvitationEmail(data: InvitationEmailData): string {
-  const {
-    guestName, brideName, groomName,
-    weddingDate, venueName, venueAddress,
-    venueLat, venueLng, coverImageUrl,
-    calendarUrl,
-  } = data
+  const { guestName, brideName, groomName, weddingDate, coverImageUrl, calendarUrl, dressCode, guestPageUrl } = data
+  const p = paletteFromDressCode(dressCode)
+  const ink = '#2b2420'
+  const muted = '#8a7f76'
+  const paper = '#fffdf9'
+  const hair = mix(p.accent, 0.65)
 
-  const formattedDate = formatDate(weddingDate)
-  const dayNumber     = formatDayNumber(weddingDate)
-  const monthYear     = formatMonthYear(weddingDate)
-  const googleMapsUrl = mapUrl(venueLat, venueLng, venueAddress)
+  const { weekday, day, month, year } = dateParts(weddingDate)
 
-  // Header image OR elegant gradient fallback
-  const headerBlock = coverImageUrl
-    ? `<img src="${coverImageUrl}"
-            alt="${brideName} &amp; ${groomName}"
-            width="600"
-            style="display:block;width:100%;max-width:600px;height:260px;object-fit:cover;" />`
-    : `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-         <tr>
-           <td style="background:linear-gradient(135deg,#7C3B56 0%,#C94070 45%,#E8849A 80%,#F5B8C8 100%);
-                      height:260px;text-align:center;vertical-align:middle;">
-             <p style="margin:0 0 8px;font-family:Arial,Helvetica,sans-serif;
-                        font-size:10px;font-weight:600;color:rgba(255,255,255,0.65);
-                        letter-spacing:0.22em;text-transform:uppercase;">
-               You Are Invited
-             </p>
-             <p style="margin:0;font-family:Georgia,'Times New Roman',serif;
-                        font-size:36px;font-weight:400;color:#FFFFFF;
-                        letter-spacing:-0.01em;line-height:1.15;
-                        text-shadow:0 2px 12px rgba(0,0,0,0.18);">
-               ${brideName} &amp; ${groomName}
-             </p>
-           </td>
-         </tr>
-       </table>`
+  const locations: InvitationLocation[] = data.locations?.length
+    ? data.locations
+    : (data.venueName || data.venueAddress)
+      ? [{ label: 'Venue', time: null, name: data.venueName, address: data.venueAddress, lat: data.venueLat, lng: data.venueLng }]
+      : []
+  const firstMap = locations.length ? mapUrl(locations[0]) : null
+
+  // Full photo, as the couple cropped it in Setup — no fixed height, so
+  // nothing gets cut off.
+  const header = coverImageUrl
+    ? `<tr><td style="padding:28px 28px 0;">
+         <img src="${esc(coverImageUrl)}" alt="${esc(brideName)} &amp; ${esc(groomName)}" width="544"
+              style="display:block;width:100%;max-width:544px;height:auto;border-radius:6px;border:0;" />
+       </td></tr>`
+    : ''
+
+  const ornament = `
+    <table role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin:0 auto;">
+      <tr>
+        <td style="width:56px;vertical-align:middle;"><div style="height:0;border-top:1px solid ${hair};font-size:0;line-height:0;"></div></td>
+        <td style="padding:0 12px;font-family:${SERIF};font-size:16px;color:${p.accent};line-height:1;">&#10086;</td>
+        <td style="width:56px;vertical-align:middle;"><div style="height:0;border-top:1px solid ${hair};font-size:0;line-height:0;"></div></td>
+      </tr>
+    </table>`
+
+  const locationRows = locations.map((l, i) => {
+    const url = mapUrl(l)
+    return `
+      <tr><td style="padding:${i ? '22px' : '0'} 0 0;text-align:center;">
+        <p style="margin:0 0 6px;font-family:${SANS};font-size:10px;font-weight:700;letter-spacing:0.22em;text-transform:uppercase;color:${p.accent};">
+          ${esc(l.label || 'Venue')}${l.time ? ` &nbsp;&middot;&nbsp; ${esc(l.time)}` : ''}
+        </p>
+        ${l.name ? `<p style="margin:0 0 4px;font-family:${SERIF};font-size:22px;line-height:1.25;color:${ink};">${esc(l.name)}</p>` : ''}
+        ${l.address ? `<p style="margin:0 0 8px;font-family:${SANS};font-size:13px;line-height:1.5;color:${muted};">${esc(l.address)}</p>` : ''}
+        ${url ? `<a href="${url}" style="font-family:${SANS};font-size:12px;color:${p.accent};text-decoration:underline;">View on map</a>` : ''}
+      </td></tr>`
+  }).join('')
+
+  const swatches = p.swatches.length
+    ? `<table role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin:10px auto 0;"><tr>
+         ${p.swatches.slice(0, 5).map(h => `<td style="padding:0 4px;"><div style="width:22px;height:22px;border-radius:11px;background:${h};border:1px solid rgba(0,0,0,0.08);"></div></td>`).join('')}
+       </tr></table>`
+    : ''
+
+  const btn = (href: string, label: string, filled: boolean) => `
+    <a href="${href}" style="display:inline-block;padding:13px 28px;border-radius:999px;
+       font-family:${SANS};font-size:13px;font-weight:600;letter-spacing:0.06em;text-decoration:none;
+       ${filled
+         ? `background:${p.accent};color:${p.onAccent};border:1px solid ${p.accent};`
+         : `background:transparent;color:${p.accent};border:1px solid ${p.accent};`}">${label}</a>`
 
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${brideName} &amp; ${groomName} — Wedding Invitation</title>
+  <meta name="color-scheme" content="light only" />
+  <title>${esc(brideName)} &amp; ${esc(groomName)} — Wedding Invitation</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
 </head>
-<body style="margin:0;padding:0;background:#EDE8E3;font-family:Arial,Helvetica,sans-serif;">
+<body style="margin:0;padding:0;background:${p.soft};">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${p.soft};padding:36px 12px 44px;">
+    <tr><td align="center">
 
-  <!-- Outer wrapper -->
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
-         style="background:#EDE8E3;padding:40px 16px 48px;">
-    <tr>
-      <td align="center">
+      <!-- Invitation card with a double hairline frame -->
+      <table role="presentation" width="600" cellpadding="0" cellspacing="0"
+             style="max-width:600px;width:100%;background:${paper};border:1px solid ${hair};">
+        <tr><td style="padding:8px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${hair};">
 
-        <!-- ── CARD ── -->
-        <table role="presentation" width="600" cellpadding="0" cellspacing="0"
-               style="max-width:600px;width:100%;background:#FFFFFF;
-                      border-radius:16px;overflow:hidden;
-                      box-shadow:0 8px 40px rgba(0,0,0,0.10);">
-          <tr>
-            <td style="padding:0;">
+            ${header}
 
-              <!-- COVER IMAGE / GRADIENT -->
-              ${headerBlock}
+            <tr><td style="padding:40px 36px 0;text-align:center;">
+              <p style="margin:0 0 22px;font-family:${SANS};font-size:10px;font-weight:600;letter-spacing:0.3em;text-transform:uppercase;color:${muted};">
+                Together with their families
+              </p>
+              <p style="margin:0;font-family:${SERIF};font-size:48px;line-height:1.05;color:${ink};">${esc(brideName)}</p>
+              <p style="margin:6px 0;font-family:${SERIF};font-style:italic;font-size:28px;line-height:1;color:${p.accent};">&amp;</p>
+              <p style="margin:0 0 28px;font-family:${SERIF};font-size:48px;line-height:1.05;color:${ink};">${esc(groomName)}</p>
+              ${ornament}
+              <p style="margin:28px 0 6px;font-family:${SERIF};font-style:italic;font-size:20px;color:${ink};">Dear ${esc(guestName)},</p>
+              <p style="margin:0;font-family:${SANS};font-size:14px;line-height:1.8;color:${muted};">
+                request the pleasure of your company<br />as they celebrate their marriage
+              </p>
+            </td></tr>
 
-              <!-- ── NAMES BLOCK ── -->
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
-                     style="background:#FFFFFF;">
+            <!-- Date, set like a printed invitation -->
+            <tr><td style="padding:34px 36px 0;">
+              <table role="presentation" align="center" cellpadding="0" cellspacing="0">
                 <tr>
-                  <td style="padding:44px 48px 0;text-align:center;">
-
-                    <!-- Together with their families -->
-                    <p style="margin:0 0 18px;
-                               font-family:Arial,Helvetica,sans-serif;
-                               font-size:10px;font-weight:600;
-                               color:#B8A99A;letter-spacing:0.2em;
-                               text-transform:uppercase;">
-                      Together with their families
-                    </p>
-
-                    <!-- Names — centrepiece -->
-                    <h1 style="margin:0;
-                                font-family:Georgia,'Times New Roman',serif;
-                                font-size:44px;font-weight:400;
-                                color:#1C1917;text-align:center;
-                                letter-spacing:-0.01em;line-height:1.1;">
-                      ${brideName}
-                    </h1>
-                    <p style="margin:8px 0;font-family:Georgia,'Times New Roman',serif;
-                               font-size:22px;color:#C94070;text-align:center;
-                               letter-spacing:0.08em;">
-                      &amp;
-                    </p>
-                    <h1 style="margin:0 0 32px;
-                                font-family:Georgia,'Times New Roman',serif;
-                                font-size:44px;font-weight:400;
-                                color:#1C1917;text-align:center;
-                                letter-spacing:-0.01em;line-height:1.1;">
-                      ${groomName}
-                    </h1>
-
-                    <!-- Floral divider -->
-                    <table role="presentation" align="center" cellpadding="0" cellspacing="0"
-                           style="margin:0 auto 32px;">
-                      <tr>
-                        <td style="width:60px;height:1px;background:#E7E0D8;"></td>
-                        <td style="padding:0 10px;font-size:14px;color:#C94070;line-height:1;">&#10047;</td>
-                        <td style="width:60px;height:1px;background:#E7E0D8;"></td>
-                      </tr>
-                    </table>
-
-                    <!-- Personal greeting -->
-                    <p style="margin:0 0 6px;
-                               font-family:Georgia,'Times New Roman',serif;
-                               font-size:19px;font-style:italic;
-                               color:#44312B;">
-                      Dear ${guestName},
-                    </p>
-                    <p style="margin:0 0 36px;
-                               font-family:Arial,Helvetica,sans-serif;
-                               font-size:15px;color:#78716C;
-                               line-height:1.75;text-align:center;">
-                      We joyfully request the honour of your presence<br />
-                      to witness and celebrate our wedding day.
-                    </p>
-
+                  <td style="width:150px;text-align:right;padding-right:18px;border-top:1px solid ${hair};border-bottom:1px solid ${hair};">
+                    <p style="margin:12px 0;font-family:${SANS};font-size:11px;font-weight:600;letter-spacing:0.24em;text-transform:uppercase;color:${ink};">${esc(weekday)}</p>
+                  </td>
+                  <td style="text-align:center;padding:0 6px;">
+                    <p style="margin:0;font-family:${SERIF};font-size:56px;line-height:1;color:${p.accent};">${day}</p>
+                  </td>
+                  <td style="width:150px;text-align:left;padding-left:18px;border-top:1px solid ${hair};border-bottom:1px solid ${hair};">
+                    <p style="margin:12px 0;font-family:${SANS};font-size:11px;font-weight:600;letter-spacing:0.24em;text-transform:uppercase;color:${ink};">${esc(month)} ${year}</p>
                   </td>
                 </tr>
               </table>
+            </td></tr>
 
-              <!-- ── DATE + VENUE CARDS ── -->
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-                <tr>
-                  <td style="padding:0 48px 36px;">
+            ${locations.length ? `
+            <tr><td style="padding:34px 36px 0;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${locationRows}</table>
+            </td></tr>` : ''}
 
-                    <!-- Date card -->
-                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
-                           style="background:#FDF8F4;border-radius:12px;
-                                  border:1px solid #EDE8E0;margin-bottom:12px;">
-                      <tr>
-                        <!-- Day number accent -->
-                        <td style="width:72px;background:linear-gradient(160deg,#C94070,#E8849A);
-                                   border-radius:11px 0 0 11px;text-align:center;
-                                   vertical-align:middle;padding:20px 0;">
-                          <p style="margin:0;font-family:Georgia,'Times New Roman',serif;
-                                     font-size:32px;font-weight:400;color:#FFFFFF;
-                                     line-height:1;">
-                            ${dayNumber}
-                          </p>
-                        </td>
-                        <td style="padding:18px 24px;vertical-align:middle;">
-                          <p style="margin:0 0 3px;font-family:Arial,Helvetica,sans-serif;
-                                     font-size:9px;font-weight:700;
-                                     color:#B8A99A;letter-spacing:0.18em;text-transform:uppercase;">
-                            Date
-                          </p>
-                          <p style="margin:0;font-family:Georgia,'Times New Roman',serif;
-                                     font-size:17px;color:#1C1917;font-weight:400;line-height:1.3;">
-                            ${formattedDate}
-                          </p>
-                          <p style="margin:4px 0 0;font-family:Arial,Helvetica,sans-serif;
-                                     font-size:12px;color:#A8A29E;">
-                            ${monthYear}
-                          </p>
-                        </td>
-                      </tr>
-                    </table>
+            ${dressCode ? `
+            <tr><td style="padding:30px 36px 0;text-align:center;">
+              <p style="margin:0 0 6px;font-family:${SANS};font-size:10px;font-weight:700;letter-spacing:0.22em;text-transform:uppercase;color:${p.accent};">Dress code</p>
+              <p style="margin:0;font-family:${SERIF};font-style:italic;font-size:19px;color:${ink};">${esc(dressCode)}</p>
+              ${swatches}
+            </td></tr>` : ''}
 
-                    <!-- Venue card -->
-                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
-                           style="background:#FDF8F4;border-radius:12px;
-                                  border:1px solid #EDE8E0;">
-                      <tr>
-                        <!-- Pin accent -->
-                        <td style="width:72px;background:#1C1917;
-                                   border-radius:11px 0 0 11px;text-align:center;
-                                   vertical-align:middle;padding:20px 0;">
-                          <p style="margin:0;font-size:22px;line-height:1;">&#128205;</p>
-                        </td>
-                        <td style="padding:18px 24px;vertical-align:middle;">
-                          <p style="margin:0 0 3px;font-family:Arial,Helvetica,sans-serif;
-                                     font-size:9px;font-weight:700;
-                                     color:#B8A99A;letter-spacing:0.18em;text-transform:uppercase;">
-                            Venue
-                          </p>
-                          ${venueName ? `
-                          <p style="margin:0 0 ${venueAddress ? '4px' : '0'};
-                                     font-family:Georgia,'Times New Roman',serif;
-                                     font-size:17px;color:#1C1917;font-weight:400;line-height:1.3;">
-                            ${venueName}
-                          </p>` : ''}
-                          ${venueAddress ? `
-                          <p style="margin:0 0 ${googleMapsUrl ? '8px' : '0'};
-                                     font-family:Arial,Helvetica,sans-serif;
-                                     font-size:12px;color:#78716C;line-height:1.4;">
-                            ${venueAddress}
-                          </p>` : ''}
-                          ${googleMapsUrl ? `
-                          <a href="${googleMapsUrl}"
-                             style="font-family:Arial,Helvetica,sans-serif;
-                                    font-size:11px;font-weight:700;
-                                    color:#C94070;text-decoration:none;
-                                    letter-spacing:0.04em;text-transform:uppercase;">
-                            View on Map &rarr;
-                          </a>` : ''}
-                        </td>
-                      </tr>
-                    </table>
+            <tr><td style="padding:36px 36px 0;text-align:center;">
+              ${btn(calendarUrl, 'Save the date', true)}
+              ${firstMap ? `<span style="display:inline-block;width:10px;"></span>${btn(firstMap, 'Get directions', false)}` : ''}
+            </td></tr>
 
-                  </td>
-                </tr>
-              </table>
+            ${guestPageUrl ? `
+            <tr><td style="padding:18px 36px 0;text-align:center;">
+              <a href="${esc(guestPageUrl)}" style="font-family:${SANS};font-size:12px;color:${muted};text-decoration:underline;">Visit our wedding page</a>
+            </td></tr>` : ''}
 
-              <!-- ── NOTE ── -->
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-                <tr>
-                  <td style="padding:0 48px 40px;text-align:center;">
-                    <p style="margin:0;font-family:Georgia,'Times New Roman',serif;
-                               font-size:15px;font-style:italic;
-                               color:#78716C;line-height:1.7;">
-                      &ldquo;We look forward to celebrating this beautiful moment with you.&rdquo;
-                    </p>
-                  </td>
-                </tr>
-              </table>
+            <tr><td style="padding:36px 36px 34px;text-align:center;">
+              ${ornament}
+              <p style="margin:20px 0 0;font-family:${SERIF};font-style:italic;font-size:17px;color:${muted};">
+                We can&rsquo;t wait to celebrate with you.
+              </p>
+            </td></tr>
 
-              <!-- ── CTA BUTTONS ── -->
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-                <tr>
-                  <td style="padding:0 48px 52px;text-align:center;">
-                    <table role="presentation" align="center" cellpadding="0" cellspacing="0">
-                      <tr>
-                        <td style="padding-right:10px;">
-                          <a href="${calendarUrl}"
-                             style="display:inline-block;
-                                    padding:14px 26px;
-                                    background:#C94070;
-                                    color:#FFFFFF;
-                                    font-family:Arial,Helvetica,sans-serif;
-                                    font-size:13px;font-weight:700;
-                                    text-decoration:none;
-                                    border-radius:8px;
-                                    letter-spacing:0.04em;
-                                    text-transform:uppercase;">
-                            &#128197;&nbsp; Save to Calendar
-                          </a>
-                        </td>
-                        ${googleMapsUrl ? `
-                        <td>
-                          <a href="${googleMapsUrl}"
-                             style="display:inline-block;
-                                    padding:14px 26px;
-                                    background:#FFFFFF;
-                                    color:#1C1917;
-                                    font-family:Arial,Helvetica,sans-serif;
-                                    font-size:13px;font-weight:700;
-                                    text-decoration:none;
-                                    border-radius:8px;
-                                    border:1.5px solid #E7E0D8;
-                                    letter-spacing:0.04em;
-                                    text-transform:uppercase;">
-                            &#128205;&nbsp; Get Directions
-                          </a>
-                        </td>` : ''}
-                      </tr>
-                    </table>
-                  </td>
-                </tr>
-              </table>
+          </table>
+        </td></tr>
+      </table>
 
-              <!-- ── FOOTER ── -->
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
-                     style="background:#1C1917;">
-                <tr>
-                  <td style="padding:28px 48px;text-align:center;">
-                    <p style="margin:0 0 6px;
-                               font-family:Georgia,'Times New Roman',serif;
-                               font-size:16px;color:#FFFFFF;
-                               letter-spacing:0.04em;">
-                      💍 NemiPlanner
-                    </p>
-                    <p style="margin:0 0 4px;
-                               font-family:Arial,Helvetica,sans-serif;
-                               font-size:11px;color:#78716C;line-height:1.6;">
-                      Wedding planning, beautifully managed
-                    </p>
-                    <a href="https://nemiplanner.xyz"
-                       style="font-family:Arial,Helvetica,sans-serif;
-                              font-size:11px;color:#A8A29E;text-decoration:none;">
-                      nemiplanner.xyz
-                    </a>
-                  </td>
-                </tr>
-              </table>
+      <p style="margin:18px 0 0;font-family:${SANS};font-size:11px;color:${muted};">
+        Sent with <a href="https://nemiplanner.xyz" style="color:${muted};">NemiPlanner</a>
+      </p>
 
-            </td>
-          </tr>
-        </table>
-        <!-- /Card -->
-
-      </td>
-    </tr>
+    </td></tr>
   </table>
-
 </body>
 </html>`
+}
+
+// Lighten a hex colour toward white by `amount` (0–1)
+function mix(hex: string, amount: number) {
+  const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))
+  return '#' + c.map(v => Math.round(v + (255 - v) * amount).toString(16).padStart(2, '0')).join('')
 }

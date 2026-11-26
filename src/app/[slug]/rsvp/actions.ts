@@ -13,9 +13,9 @@ export async function submitRsvp(slug: string, formData: FormData) {
 
   const { data: wedding } = await supabase
     .from('weddings')
-    .select('id, user_id, venue_name, venue_address, venue_lat, venue_lng, wedding_date, cover_image_url')
+    .select('id, user_id, venue_name, venue_address, venue_lat, venue_lng, wedding_date, cover_image_url, dress_code')
     .eq('slug', slug)
-    .single() as { data: Pick<WeddingRow, 'id' | 'user_id' | 'venue_name' | 'venue_address' | 'venue_lat' | 'venue_lng' | 'wedding_date' | 'cover_image_url'> | null }
+    .single() as { data: Pick<WeddingRow, 'id' | 'user_id' | 'venue_name' | 'venue_address' | 'venue_lat' | 'venue_lng' | 'wedding_date' | 'cover_image_url' | 'dress_code'> | null }
 
   if (!wedding) redirect(`/${slug}`)
 
@@ -99,6 +99,11 @@ export async function submitRsvp(slug: string, formData: FormData) {
   // ── Send invitation email if guest provided their email ────────
   if (email) {
     const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://nemiplanner.xyz'
+    const { data: locs } = await supabase
+      .from('wedding_locations')
+      .select('label, time_label, venue_name, venue_address, venue_lat, venue_lng')
+      .eq('wedding_id', wedding.id)
+      .order('sort_order')
     await sendInvitationEmail({
       guestEmail:    email,
       guestName:     full_name,
@@ -112,6 +117,12 @@ export async function submitRsvp(slug: string, formData: FormData) {
       coverImageUrl: wedding.cover_image_url,
       weddingId:     wedding.id,
       calendarUrl:   `${appUrl}/api/calendar/${wedding.id}`,
+      dressCode:     wedding.dress_code,
+      guestPageUrl:  `${appUrl}/${slug}`,
+      locations:     (locs ?? []).map(l => ({
+        label: l.label, time: l.time_label, name: l.venue_name,
+        address: l.venue_address, lat: l.venue_lat, lng: l.venue_lng,
+      })),
     })
   }
 
