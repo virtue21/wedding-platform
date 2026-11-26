@@ -169,10 +169,9 @@ export default function RegistryTabs({ weddingId, paymentMethods, items: initial
       {/* Cash gift tab */}
       {tab === 'cash' && (
         <div className="bg-white rounded-2xl border border-stone-200 p-6">
-          <div className="text-center mb-6">
-            <span className="text-4xl">💸</span>
-            <h2 className="font-serif text-xl text-stone-800 mt-3 mb-1">Send a cash gift</h2>
-            <p className="text-sm text-stone-400">Send any amount directly to the couple — not tied to a specific item.</p>
+          <div className="mb-2">
+            <h2 className="font-serif text-xl text-stone-800 mb-1">Send a cash gift</h2>
+            <p className="text-sm text-stone-400">Send any amount directly to the couple.</p>
           </div>
           {paymentMethods.length === 0 ? (
             <p className="text-center text-sm text-stone-400">Cash gift details not set up yet.</p>
@@ -184,11 +183,7 @@ export default function RegistryTabs({ weddingId, paymentMethods, items: initial
               price={null}
               guestName={sessionGuest?.full_name ?? null}
               guestPhone={sessionGuest?.phone ?? null}
-              trigger={
-                <button className="w-full py-3.5 bg-rose-500 hover:bg-rose-600 text-white text-sm font-medium rounded-xl transition-colors">
-                  Send cash gift →
-                </button>
-              }
+              autoOpen
             />
           )}
         </div>
