@@ -3,6 +3,15 @@
 import { parsePhoneNumberFromString } from 'libphonenumber-js/max'
 
 import { redirect } from 'next/navigation'
+import { headers } from 'next/headers'
+
+function requestOrigin(): string | null {
+  const h = headers()
+  const host = h.get('x-forwarded-host') ?? h.get('host')
+  if (!host) return null
+  const proto = h.get('x-forwarded-proto') ?? (host.startsWith('localhost') ? 'http' : 'https')
+  return `${proto}://${host}`
+}
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import type { WeddingRow, GuestRow } from '@/lib/supabase/database.types'
@@ -129,7 +138,8 @@ export async function submitRsvp(slug: string, formData: FormData) {
       calendarUrl:   `${appUrl}/api/calendar/${wedding.id}`,
       dressCode:     wedding.dress_code,
       guestPageUrl:  `${appUrl}/${slug}`,
-      assetBaseUrl:  appUrl,
+      // Load the artwork from the site that sent the email (uat or live)
+      assetBaseUrl:  requestOrigin() ?? appUrl,
       locations:     (locs ?? []).map(l => ({
         label: l.label, time: l.time_label, name: l.venue_name,
         address: l.venue_address, lat: l.venue_lat, lng: l.venue_lng,
