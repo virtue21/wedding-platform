@@ -1,8 +1,9 @@
 'use client'
 
 import { useState, useRef } from 'react'
-import Image from 'next/image'
-import { Camera, Image as ImageIconLucide } from 'lucide-react'
+import { Camera } from 'lucide-react'
+import ImageCropModal, { uploadToStorage } from '@/components/ImageCropModal'
+import { createClient } from '@/lib/supabase/client'
 import { saveRegistryItem } from './actions'
 import type { RegistryItem } from '@/lib/supabase/database.types'
 import { track } from '@/lib/mixpanel'
@@ -23,32 +24,34 @@ const ALL_CURRENCIES = [
   { code: 'USDC', label: 'USDC — USD Coin' },
 ]
 
-function formatBytes(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
-
 export default function RegistryItemForm({ item, nextSortOrder, onClose, availableCurrencies }: Props) {
   const currencies = availableCurrencies && availableCurrencies.length > 0
     ? ALL_CURRENCIES.filter(c => availableCurrencies.includes(c.code))
     : ALL_CURRENCIES
   const [pending, setPending] = useState(false)
   const [preview, setPreview] = useState<string | null>(item?.image_url ?? null)
-  const [fileInfo, setFileInfo] = useState<{ name: string; size: string; type: string } | null>(null)
+  const [uploadedUrl, setUploadedUrl] = useState<string | null>(null)
+  const [cropFile, setCropFile] = useState<File | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
-    if (!file) { setFileInfo(null); return }
-    if (file.size > 5 * 1024 * 1024) {
-      alert('Image is too large. Please choose a file under 5 MB.')
-      e.target.value = ''
-      setFileInfo(null)
+    e.target.value = ''
+    if (!file) return
+    if (file.size > 20 * 1024 * 1024) {
+      alert('Please choose an image under 20 MB.')
       return
     }
-    setPreview(URL.createObjectURL(file))
-    setFileInfo({ name: file.name, size: formatBytes(file.size), type: file.type.replace('image/', '').toUpperCase() })
+    setCropFile(file)
+  }
+
+  async function handleCropped(blob: Blob) {
+    const { data: { user } } = await createClient().auth.getUser()
+    if (!user) throw new Error('Please sign in again.')
+    const url = await uploadToStorage('registry-images', `${user.id}/${crypto.randomUUID()}.jpg`, blob)
+    setUploadedUrl(url)
+    setPreview(url)
+    setCropFile(null)
   }
 
   async function handleSubmit(formData: FormData) {
@@ -75,43 +78,37 @@ export default function RegistryItemForm({ item, nextSortOrder, onClose, availab
           <div>
             <label className="block text-xs font-medium text-stone-400 uppercase tracking-wide mb-1.5">Photo</label>
             <div
-              className="relative w-full aspect-[16/9] rounded-2xl border-2 border-dashed border-rose-100 overflow-hidden cursor-pointer hover:border-rose-300 transition-colors bg-rose-50/40 flex items-center justify-center"
+              className="relative w-40 aspect-square rounded-2xl border-2 border-dashed border-rose-100 overflow-hidden cursor-pointer hover:border-rose-300 transition-colors bg-rose-50/40 flex items-center justify-center"
               onClick={() => fileRef.current?.click()}
             >
               {preview ? (
                 <>
-                  <Image src={preview} alt="Preview" fill className="object-cover" unoptimized />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={preview} alt="Preview" className="w-full h-full object-cover" />
                   <div className="absolute inset-0 bg-black/20 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center">
                     <span className="text-white text-xs font-medium bg-black/50 px-3 py-1.5 rounded-full">Change photo</span>
                   </div>
                 </>
               ) : (
-                <div className="text-center p-4">
-                  <Camera size={26} className="mx-auto mb-2 text-stone-300" />
-                  <p className="text-sm text-stone-400">Click to upload a photo</p>
-                  <p className="text-xs text-stone-300 mt-0.5">JPG, PNG or WEBP · max 5 MB</p>
+                <div className="text-center p-3">
+                  <Camera size={24} className="mx-auto mb-1.5 text-stone-300" />
+                  <p className="text-xs text-stone-400">Add a photo</p>
                 </div>
               )}
             </div>
-            <input
-              ref={fileRef}
-              name="image"
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={handleFileChange}
-            />
-            {fileInfo && (
-              <div className="flex items-center gap-2 mt-2 text-xs text-stone-500 bg-stone-50 border border-stone-100 rounded-lg px-3 py-2">
-                <ImageIconLucide size={14} className="text-stone-400" />
-                <span className="font-medium text-stone-700 truncate max-w-[160px]">{fileInfo.name}</span>
-                <span className="text-stone-300">·</span>
-                <span>{fileInfo.size}</span>
-                <span className="text-stone-300">·</span>
-                <span className="text-rose-500 font-medium">{fileInfo.type}</span>
-              </div>
-            )}
+            <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
+            {uploadedUrl && <input type="hidden" name="image_url" value={uploadedUrl} />}
           </div>
+          {cropFile && (
+            <ImageCropModal
+              file={cropFile}
+              aspect={1}
+              maxWidth={900}
+              title="Position item photo"
+              onCancel={() => setCropFile(null)}
+              onConfirm={handleCropped}
+            />
+          )}
 
           <div>
             <label className="block text-xs font-medium text-stone-400 uppercase tracking-wide mb-1.5">Item name *</label>

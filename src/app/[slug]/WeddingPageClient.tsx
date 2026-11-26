@@ -2,11 +2,13 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import type { WeddingRow, WeddingNote, WeddingPhoto, WeddingStorySlide } from '@/lib/supabase/database.types'
+import type { WeddingRow, WeddingNote, WeddingPhoto, WeddingStorySlide, WeddingLocation } from '@/lib/supabase/database.types'
 import NotesSection from './NotesSection'
 import PhotosSection from './PhotosSection'
 import StorySection from './StorySection'
 import GuestHome from './GuestHome'
+import GuestMusic from './GuestMusic'
+import Celebration from './Celebration'
 
 type Tab = 'home' | 'story' | 'wishes' | 'moments'
 
@@ -27,6 +29,7 @@ type Props = {
   registryRemaining?: number
   confirmed?: boolean
   justRsvpd?: boolean
+  locations?: WeddingLocation[]
 }
 
 export default function WeddingPageClient({
@@ -46,6 +49,7 @@ export default function WeddingPageClient({
   registryRemaining = 0,
   confirmed = false,
   justRsvpd = false,
+  locations = [],
 }: Props) {
   const [activeTab, setActiveTab] = useState<Tab>('home')
 
@@ -58,6 +62,8 @@ export default function WeddingPageClient({
 
   return (
     <div className="min-h-screen bg-[#fdf8f4]">
+      <Celebration />
+      {wedding.music_url && <GuestMusic src={wedding.music_url} />}
       {/* Sticky top nav — hidden on Home, where the hero already carries
           the couple's names and the RSVP action */}
       <header className={`fixed top-0 left-0 right-0 z-20 bg-white/90 backdrop-blur-md border-b border-rose-50 ${activeTab === 'home' ? 'hidden' : ''}`}>
@@ -89,6 +95,7 @@ export default function WeddingPageClient({
             registryRemaining={registryRemaining}
             confirmed={confirmed}
             justRsvpd={justRsvpd}
+            locations={locations}
           />
         )}
 

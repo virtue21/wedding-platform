@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, usePathname } from 'next/navigation'
-import type { WeddingRow } from '@/lib/supabase/database.types'
+import type { WeddingRow, WeddingLocation } from '@/lib/supabase/database.types'
 import { track } from '@/lib/mixpanel'
 
 const TOAST_MS = 7000
@@ -45,6 +45,15 @@ type Props = {
   /** True only on the redirect immediately after submitting — fires the
       completion event once, never on a later return visit. */
   justRsvpd?: boolean
+  /** Church, reception, etc. Empty for weddings set up before locations. */
+  locations?: WeddingLocation[]
+}
+
+function mapsUrl(loc: WeddingLocation): string {
+  const q = loc.venue_lat != null && loc.venue_lng != null
+    ? `${loc.venue_lat},${loc.venue_lng}`
+    : [loc.venue_name, loc.venue_address].filter(Boolean).join(', ')
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`
 }
 
 function daysAway(dateStr: string): string | null {
@@ -78,7 +87,7 @@ const rowValue: React.CSSProperties = {
 
 export default function GuestHome({
   wedding, brideName, groomName, formattedDate, directionsUrl,
-  slug, registryRemaining, confirmed, justRsvpd = false,
+  slug, registryRemaining, confirmed, justRsvpd = false, locations = [],
 }: Props) {
   const router = useRouter()
   const pathname = usePathname()
@@ -111,7 +120,7 @@ export default function GuestHome({
       : wedding.ceremony_time
     : null
 
-  const hasDetails = ceremony || wedding.venue_name || wedding.venue_address || wedding.dress_code
+  const hasDetails = locations.length > 0 || ceremony || wedding.venue_name || wedding.venue_address || wedding.dress_code
 
   return (
     <div className="max-w-lg mx-auto">
@@ -193,7 +202,27 @@ export default function GuestHome({
         {/* Details */}
         {hasDetails && (
           <div style={{ background: '#fff', border: '1px solid #fce7f3', borderRadius: 24, boxShadow: '0 1px 2px rgba(254,205,211,0.5)', padding: '4px 20px' }}>
-            {ceremony && (
+            {locations.length > 0 && locations.map((loc, i) => (
+              <div
+                key={loc.id}
+                style={{ display: 'flex', gap: 14, alignItems: 'flex-start', padding: '18px 0', borderBottom: i < locations.length - 1 || wedding.dress_code ? '1px solid #f5f5f4' : 'none' }}
+              >
+                <PinIcon />
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: 1 }}>
+                  <div style={rowLabel}>{loc.label}{loc.time_label ? ` · ${loc.time_label}` : ''}</div>
+                  {loc.venue_name && <div style={rowValue}>{loc.venue_name}</div>}
+                  {loc.venue_address && (
+                    <div style={{ fontSize: 13, lineHeight: 1.5, color: '#57534e' }}>{loc.venue_address}</div>
+                  )}
+                  <div style={{ display: 'flex', gap: 8, paddingTop: 8, flexWrap: 'wrap' }}>
+                    <a href={mapsUrl(loc)} target="_blank" rel="noopener noreferrer" style={ghostBtn}>Open in Maps</a>
+                    {i === 0 && <a href={`/api/calendar/${wedding.id}`} style={ghostBtn}>Add to calendar</a>}
+                  </div>
+                </div>
+              </div>
+            ))}
+
+            {locations.length === 0 && ceremony && (
               <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', padding: '18px 0', borderBottom: '1px solid #f5f5f4' }}>
                 <CalendarIcon />
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -203,7 +232,7 @@ export default function GuestHome({
               </div>
             )}
 
-            {(wedding.venue_name || wedding.venue_address) && (
+            {locations.length === 0 && (wedding.venue_name || wedding.venue_address) && (
               <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', padding: '18px 0', borderBottom: wedding.dress_code ? '1px solid #f5f5f4' : 'none' }}>
                 <PinIcon />
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: 1 }}>

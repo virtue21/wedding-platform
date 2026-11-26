@@ -4,6 +4,7 @@ import { useState, useRef } from 'react'
 import { Sparkles, Lock, Heart } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import type { WeddingStorySlide } from '@/lib/supabase/database.types'
+import ImageCropModal, { uploadToStorage } from '@/components/ImageCropModal'
 
 type Props = {
   weddingId: string
@@ -32,6 +33,19 @@ export default function StorySetup({ weddingId, initialSlides, canIllustrate = f
   const [editingIdx, setEditingIdx] = useState<number | null>(null)
   const [imageNotice, setImageNotice] = useState<string | null>(null)
   const [imageError, setImageError] = useState<string | null>(null)
+  const [cropTarget, setCropTarget] = useState<{ idx: number; file: File } | null>(null)
+  const [publishedCrop, setPublishedCrop] = useState<{ id: string; file: File } | null>(null)
+  const publishedFileRef = useRef<HTMLInputElement>(null)
+  const publishedTargetId = useRef<string | null>(null)
+
+  async function handlePublishedUpload(id: string, blob: Blob) {
+    const publicUrl = await uploadToStorage('story-images', `${weddingId}/slide-${id}-${Date.now()}.jpg`, blob)
+    const sb = createClient()
+    const { error } = await sb.from('wedding_story_slides').update({ image_url: publicUrl }).eq('id', id)
+    if (error) throw new Error(error.message)
+    setSlides(prev => prev.map(s => (s.id === id ? { ...s, image_url: publicUrl } : s)))
+    setPublishedCrop(null)
+  }
   // Illustrations still running. If the couple saves before they finish, we
   // keep generating and write each result straight onto the saved slide.
   const [pendingImages, setPendingImages] = useState(0)
@@ -165,17 +179,15 @@ export default function StorySetup({ weddingId, initialSlides, canIllustrate = f
     }
   }
 
-  async function handleImageUpload(idx: number, file: File) {
-    if (!draftSlides) return
-    const sb = createClient()
-    const ext = file.name.split('.').pop()
-    const path = `${weddingId}/slide-${idx}-${Date.now()}.${ext}`
-    const { error } = await sb.storage.from('story-images').upload(path, file)
-    if (error) { alert('Image upload failed'); return }
-    const { data: { publicUrl } } = sb.storage.from('story-images').getPublicUrl(path)
-    const updated = [...draftSlides]
-    updated[idx] = { ...updated[idx], image_url: publicUrl }
-    setDraftSlides(updated)
+  async function handleCroppedUpload(idx: number, blob: Blob) {
+    const publicUrl = await uploadToStorage('story-images', `${weddingId}/slide-${idx}-${Date.now()}.jpg`, blob)
+    setDraftSlides(prev => {
+      if (!prev) return prev
+      const updated = [...prev]
+      updated[idx] = { ...updated[idx], image_url: publicUrl }
+      return updated
+    })
+    setCropTarget(null)
   }
 
   async function handleSaveDrafts() {
@@ -317,8 +329,20 @@ export default function StorySetup({ weddingId, initialSlides, canIllustrate = f
                   <span className="text-xs">Illustrating this moment…</span>
                 </div>
               ) : slide.image_url ? (
-                <div className="relative aspect-video">
-                  <img src={slide.image_url} alt="" className="w-full h-full object-cover" />
+                <div className="relative aspect-video group">
+                  <button
+                    type="button"
+                    onClick={() => fileRefs.current[idx]?.click()}
+                    className="block w-full h-full"
+                    title="Change photo"
+                  >
+                    <img src={slide.image_url} alt="" className="w-full h-full object-cover" />
+                    <span className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
+                      <span className="opacity-0 group-hover:opacity-100 transition-opacity text-white text-xs font-medium bg-black/50 px-3 py-1.5 rounded-full">
+                        Change photo
+                      </span>
+                    </span>
+                  </button>
                   <div className="absolute top-2 right-2 flex gap-1.5">
                     {canIllustrate && (
                       <button
@@ -370,7 +394,8 @@ export default function StorySetup({ weddingId, initialSlides, canIllustrate = f
                 type="file" accept="image/*" className="hidden"
                 onChange={e => {
                   const f = e.target.files?.[0]
-                  if (f) handleImageUpload(idx, f)
+                  e.target.value = ''
+                  if (f) setCropTarget({ idx, file: f })
                 }}
               />
 
@@ -441,9 +466,16 @@ export default function StorySetup({ weddingId, initialSlides, canIllustrate = f
           </div>
           {slides.map((slide, idx) => (
             <div key={slide.id} className="bg-white rounded-2xl border border-rose-50 shadow-sm overflow-hidden flex">
-              {slide.image_url && (
-                <img src={slide.image_url} alt="" className="w-20 h-20 object-cover shrink-0" />
-              )}
+              <button
+                type="button"
+                onClick={() => { publishedTargetId.current = slide.id; publishedFileRef.current?.click() }}
+                title={slide.image_url ? 'Change photo' : 'Add photo'}
+                className="w-20 h-20 shrink-0 bg-rose-50 hover:opacity-80 transition-opacity flex items-center justify-center text-rose-300 text-xs"
+              >
+                {slide.image_url
+                  ? <img src={slide.image_url} alt="" className="w-20 h-20 object-cover" />
+                  : <span>+ Photo</span>}
+              </button>
               <div className="p-4 flex-1 min-w-0">
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -470,6 +502,38 @@ export default function StorySetup({ weddingId, initialSlides, canIllustrate = f
           <Heart size={32} className="mx-auto mb-2 text-stone-200" />
           <p className="text-sm">No story slides yet. Write your story above to get started.</p>
         </div>
+      )}
+
+      <input
+        ref={publishedFileRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={e => {
+          const f = e.target.files?.[0]
+          e.target.value = ''
+          if (f && publishedTargetId.current) setPublishedCrop({ id: publishedTargetId.current, file: f })
+        }}
+      />
+
+      {publishedCrop && (
+        <ImageCropModal
+          file={publishedCrop.file}
+          aspect={16 / 9}
+          title="Position this photo"
+          onCancel={() => setPublishedCrop(null)}
+          onConfirm={blob => handlePublishedUpload(publishedCrop.id, blob)}
+        />
+      )}
+
+      {cropTarget && (
+        <ImageCropModal
+          file={cropTarget.file}
+          aspect={16 / 9}
+          title="Position this photo"
+          onCancel={() => setCropTarget(null)}
+          onConfirm={blob => handleCroppedUpload(cropTarget.idx, blob)}
+        />
       )}
     </div>
   )

@@ -15,7 +15,6 @@ export async function saveWeddingSetup(formData: FormData) {
 
   const slug = (formData.get('slug') as string).toLowerCase().trim().replace(/[^a-z0-9-]/g, '')
   const wedding_date = formData.get('wedding_date') as string
-  const venue_name = ((formData.get('venue_name') as string) || '').trim() || null
   // Accept "@name", "name", or a pasted profile URL — store the bare handle.
   const igHandle = (raw: string | null) => {
     const v = (raw || '').trim()
@@ -25,14 +24,8 @@ export async function saveWeddingSetup(formData: FormData) {
   }
   const bride_instagram = igHandle(formData.get('bride_instagram') as string)
   const groom_instagram = igHandle(formData.get('groom_instagram') as string)
-  const ceremony_time = ((formData.get('ceremony_time') as string) || '').trim() || null
-  const doors_time = ((formData.get('doors_time') as string) || '').trim() || null
   const dress_code = ((formData.get('dress_code') as string) || '').trim() || null
   const rsvp_deadline = ((formData.get('rsvp_deadline') as string) || '').trim() || null
-  const venue_address = (formData.get('venue_address') as string) || null
-  const venue_state = (formData.get('venue_state') as string) || null
-  const venue_lat = parseFloat(formData.get('venue_lat') as string) || null
-  const venue_lng = parseFloat(formData.get('venue_lng') as string) || null
   const bank_name = (formData.get('bank_name') as string) || null
   const bank_code = (formData.get('bank_code') as string) || null
   const account_number = (formData.get('account_number') as string) || null
@@ -54,7 +47,9 @@ export async function saveWeddingSetup(formData: FormData) {
     .eq('user_id', user.id)
     .single() as { data: Pick<WeddingRow, 'id'> | null }
 
-  const payload = { slug, wedding_date, venue_name, bride_instagram, groom_instagram, ceremony_time, doors_time, dress_code, rsvp_deadline, venue_address, venue_state, venue_lat, venue_lng, bank_name, bank_code, account_number, account_name, currency, crypto_chain, crypto_address }
+  // Venue/time fields are owned by the Locations editor (saveLocations),
+  // which mirrors the first location back onto these columns.
+  const payload = { slug, wedding_date, bride_instagram, groom_instagram, dress_code, rsvp_deadline, bank_name, bank_code, account_number, account_name, currency, crypto_chain, crypto_address }
 
   if (existing) {
     const { error } = await supabase.from('weddings').update(payload).eq('id', existing.id)
@@ -126,6 +121,24 @@ export async function removePaymentMethod(id: string) {
   revalidatePath('/setup')
 }
 
+// The file itself is uploaded browser → Storage (see CoverImageUpload);
+// this only records the resulting URL, so no image bytes pass through the
+// server action and its 1 MB body limit.
+export async function setCoverImageUrl(url: string) {
+  const supabase = createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Not signed in' }
+
+  const expectedPrefix = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/cover-images/${user.id}/`
+  if (!url.startsWith(expectedPrefix)) return { error: 'Invalid image location' }
+
+  const { error } = await supabase.from('weddings').update({ cover_image_url: url }).eq('user_id', user.id)
+  if (error) return { error: error.message }
+
+  revalidatePath('/setup')
+  return { ok: true }
+}
+
 export async function uploadCoverImage(formData: FormData) {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -146,4 +159,79 @@ export async function uploadCoverImage(formData: FormData) {
 
   revalidatePath('/setup')
   redirect('/setup?saved=1')
+}
+
+export type LocationInput = {
+  label: string
+  venue_name: string | null
+  venue_address: string | null
+  venue_state: string | null
+  venue_lat: number | null
+  venue_lng: number | null
+  time_label: string | null
+}
+
+export async function saveLocations(locations: LocationInput[]) {
+  const supabase = createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Not signed in' }
+
+  const { data: wedding } = await supabase.from('weddings').select('id').eq('user_id', user.id).single()
+  if (!wedding) return { error: 'Save your wedding details first.' }
+
+  const clean = (v: string | null) => (v ?? '').trim() || null
+  const rows = locations
+    .map((l, i) => ({
+      wedding_id: wedding.id,
+      label: (l.label ?? '').trim() || `Location ${i + 1}`,
+      venue_name: clean(l.venue_name),
+      venue_address: clean(l.venue_address),
+      venue_state: clean(l.venue_state),
+      venue_lat: l.venue_lat,
+      venue_lng: l.venue_lng,
+      time_label: clean(l.time_label),
+      sort_order: i,
+    }))
+    .filter(r => r.venue_name || r.venue_address)
+
+  const { error: delError } = await supabase.from('wedding_locations').delete().eq('wedding_id', wedding.id)
+  if (delError) return { error: delError.message }
+  if (rows.length) {
+    const { error } = await supabase.from('wedding_locations').insert(rows)
+    if (error) return { error: error.message }
+  }
+
+  // Mirror the first location onto the legacy single-venue columns, which
+  // the RSVP confirmation email and calendar invite still read.
+  const first = rows[0]
+  await supabase.from('weddings').update({
+    venue_name: first?.venue_name ?? null,
+    venue_address: first?.venue_address ?? null,
+    venue_state: first?.venue_state ?? null,
+    venue_lat: first?.venue_lat ?? null,
+    venue_lng: first?.venue_lng ?? null,
+    ceremony_time: first?.time_label ?? null,
+    doors_time: null,
+  }).eq('id', wedding.id)
+
+  revalidatePath('/setup')
+  return { ok: true }
+}
+
+// Audio is uploaded browser → Storage; this records (or clears) the URL.
+export async function setMusicUrl(url: string | null) {
+  const supabase = createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Not signed in' }
+
+  if (url !== null) {
+    const expectedPrefix = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/wedding-music/${user.id}/`
+    if (!url.startsWith(expectedPrefix)) return { error: 'Invalid audio location' }
+  }
+
+  const { error } = await supabase.from('weddings').update({ music_url: url }).eq('user_id', user.id)
+  if (error) return { error: error.message }
+
+  revalidatePath('/setup')
+  return { ok: true }
 }

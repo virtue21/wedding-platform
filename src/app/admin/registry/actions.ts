@@ -21,21 +21,11 @@ export async function saveRegistryItem(formData: FormData) {
   const checkout_link = (formData.get('checkout_link') as string) || null
   const quantity_needed = parseInt(formData.get('quantity_needed') as string) || 1
   const sort_order = parseInt(formData.get('sort_order') as string) || 0
-  const imageFile = formData.get('image') as File | null
-
-  // Upload image if provided
-  let image_url: string | undefined
-  if (imageFile && imageFile.size > 0) {
-    const itemId = id ?? crypto.randomUUID()
-    const ext = imageFile.name.split('.').pop()
-    const path = `${user.id}/${itemId}.${ext}`
-    const { error: uploadErr } = await supabase.storage
-      .from('registry-images')
-      .upload(path, imageFile, { upsert: true })
-    if (!uploadErr) {
-      image_url = supabase.storage.from('registry-images').getPublicUrl(path).data.publicUrl
-    }
-  }
+  // The photo is cropped and uploaded browser → Storage by the form; only
+  // its URL arrives here, keeping image bytes out of the 1 MB action body.
+  const submittedUrl = (formData.get('image_url') as string | null) || null
+  const allowedPrefix = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/registry-images/${user.id}/`
+  const image_url = submittedUrl && submittedUrl.startsWith(allowedPrefix) ? submittedUrl : undefined
 
   if (id) {
     await supabase.from('registry_items')

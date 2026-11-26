@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getWeddingEntitlements } from '@/lib/subscription'
 import { getCoupleNames } from '@/lib/coupleNames'
 import WeddingPageClient from './WeddingPageClient'
-import type { WeddingRow, WeddingNote, WeddingPhoto, WeddingStorySlide } from '@/lib/supabase/database.types'
+import type { WeddingRow, WeddingNote, WeddingPhoto, WeddingStorySlide, WeddingLocation } from '@/lib/supabase/database.types'
 
 // A guest's very first visit — often before the couple has finished Setup —
 // can get cached with placeholder "Bride"/"Groom" fallback text baked in.
@@ -30,7 +30,7 @@ export default async function WeddingPage({
     .from('weddings').select('*').eq('slug', params.slug).single() as { data: WeddingRow | null }
   if (!wedding) notFound()
 
-  const [coupleNames, notesResult, photosResult, slidesResult, registryResult, entitlements] = await Promise.all([
+  const [coupleNames, notesResult, photosResult, slidesResult, registryResult, entitlements, locationsResult] = await Promise.all([
     getCoupleNames(wedding.user_id),
     supabase.from('wedding_notes').select('*').eq('wedding_id', wedding.id).order('created_at', { ascending: false }).limit(50),
     supabase.from('wedding_photos').select('*').eq('wedding_id', wedding.id).order('created_at', { ascending: false }).limit(50),
@@ -40,6 +40,8 @@ export default async function WeddingPage({
       .eq('wedding_id', wedding.id),
     // Read through the service role — subscriptions are owner-only under RLS
     getWeddingEntitlements(wedding.id),
+    // Falls back to the legacy single venue if this returns nothing
+    supabase.from('wedding_locations').select('*').eq('wedding_id', wedding.id).order('sort_order'),
   ])
 
   const { subActive, hasMoments, momentsCap } = entitlements
@@ -85,6 +87,7 @@ export default async function WeddingPage({
       registryRemaining={registryRemaining}
       confirmed={confirmed}
       justRsvpd={searchParams.rsvp === '1'}
+      locations={(locationsResult.data ?? []) as WeddingLocation[]}
     />
   )
 }

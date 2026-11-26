@@ -53,6 +53,7 @@ export type Database = {
           doors_time: string | null
           dress_code: string | null
           rsvp_deadline: string | null
+          music_url: string | null
           wishes_public: boolean
           bride_instagram: string | null
           groom_instagram: string | null
@@ -83,6 +84,7 @@ export type Database = {
           doors_time?: string | null
           dress_code?: string | null
           rsvp_deadline?: string | null
+          music_url?: string | null
           wishes_public?: boolean
           bride_instagram?: string | null
           groom_instagram?: string | null
@@ -111,6 +113,7 @@ export type Database = {
           doors_time?: string | null
           dress_code?: string | null
           rsvp_deadline?: string | null
+          music_url?: string | null
           wishes_public?: boolean
           bride_instagram?: string | null
           groom_instagram?: string | null
@@ -402,6 +405,45 @@ export type Database = {
             referencedColumns: ['id']
           }
         ]
+      }
+      wedding_locations: {
+        Row: {
+          id: string
+          wedding_id: string
+          label: string
+          venue_name: string | null
+          venue_address: string | null
+          venue_state: string | null
+          venue_lat: number | null
+          venue_lng: number | null
+          time_label: string | null
+          sort_order: number
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          wedding_id: string
+          label: string
+          venue_name?: string | null
+          venue_address?: string | null
+          venue_state?: string | null
+          venue_lat?: number | null
+          venue_lng?: number | null
+          time_label?: string | null
+          sort_order?: number
+          created_at?: string
+        }
+        Update: {
+          label?: string
+          venue_name?: string | null
+          venue_address?: string | null
+          venue_state?: string | null
+          venue_lat?: number | null
+          venue_lng?: number | null
+          time_label?: string | null
+          sort_order?: number
+        }
+        Relationships: []
       }
       wedding_story_slides: {
         Row: {
@@ -719,6 +761,7 @@ export type WeddingPaymentMethod = Tables<'wedding_payment_methods'>
 export type WeddingNote = Tables<'wedding_notes'>
 export type WeddingPhoto = Tables<'wedding_photos'>
 export type WeddingStorySlide = Tables<'wedding_story_slides'>
+export type WeddingLocation = Tables<'wedding_locations'>
 
 export type Plan = Tables<'plans'>
 export type WeddingSubscription = Tables<'wedding_subscriptions'>
