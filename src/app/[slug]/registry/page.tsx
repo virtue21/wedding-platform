@@ -74,7 +74,7 @@ export default async function RegistryPage({
   const { brideName, groomName } = coupleNames
 
   return (
-    <div className="min-h-screen bg-[#fdf8f4]">
+    <div className="min-h-screen bg-[var(--g-bg)]">
     <RegistryViewTracker weddingSlug={params.slug} />
     <div className="max-w-lg mx-auto px-4 py-8">
       <div className="mb-6">

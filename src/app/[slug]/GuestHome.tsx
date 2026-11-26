@@ -72,17 +72,17 @@ function formatDeadline(d: string | null): string | null {
 }
 
 const ghostBtn: React.CSSProperties = {
-  padding: '8px 14px', background: '#fff', color: '#57534e',
-  fontSize: 13, fontWeight: 500, border: '1px solid #e7e5e4',
+  padding: '8px 14px', background: 'var(--g-surface)', color: 'var(--g-text2)',
+  fontSize: 13, fontWeight: 500, border: '1px solid var(--g-border)',
   borderRadius: 12, cursor: 'pointer', textDecoration: 'none',
   display: 'inline-block', transition: 'color .15s, border-color .15s',
 }
 const rowLabel: React.CSSProperties = {
   fontSize: 11, fontWeight: 600, letterSpacing: '0.08em',
-  textTransform: 'uppercase', color: '#a8a29e',
+  textTransform: 'uppercase', color: 'var(--g-muted)',
 }
 const rowValue: React.CSSProperties = {
-  fontSize: 15, fontWeight: 600, lineHeight: 1.4, color: '#1c1917',
+  fontSize: 15, fontWeight: 600, lineHeight: 1.4, color: 'var(--g-text)',
 }
 
 export default function GuestHome({
@@ -127,7 +127,7 @@ export default function GuestHome({
 
       {/* Cover — full bleed, fading into the ivory ground so the names
           land on a clean plate regardless of the photo */}
-      <div style={{ position: 'relative', minHeight: 380, background: '#fff1f2' }}>
+      <div style={{ position: 'relative', minHeight: 380, background: 'var(--g-hero)' }}>
         {wedding.cover_image_url && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -138,7 +138,7 @@ export default function GuestHome({
         )}
         <div style={{
           position: 'absolute', inset: 0, pointerEvents: 'none',
-          background: 'linear-gradient(180deg, rgba(28,25,23,0.42) 0%, rgba(28,25,23,0.08) 32%, rgba(28,25,23,0.30) 62%, rgba(253,248,244,0.96) 100%)',
+          background: 'linear-gradient(180deg, rgba(28,25,23,0.42) 0%, rgba(28,25,23,0.08) 32%, rgba(28,25,23,0.30) 62%, var(--g-fade) 100%)',
         }} />
         <div style={{
           position: 'relative', minHeight: 380, padding: '0 24px 22px',
@@ -148,16 +148,16 @@ export default function GuestHome({
           <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#e11d48' }}>
             You&apos;re invited
           </div>
-          <h1 className="font-serif" style={{ fontSize: 44, fontWeight: 600, lineHeight: 1.05, letterSpacing: '-0.02em', color: '#1c1917' }}>
+          <h1 className="font-serif" style={{ fontSize: 44, fontWeight: 600, lineHeight: 1.05, letterSpacing: '-0.02em', color: 'var(--g-text)' }}>
             {brideName} <span style={{ color: '#e11d48' }}>&amp;</span> {groomName}
           </h1>
-          <div className="font-serif" style={{ fontSize: 20, fontWeight: 500, lineHeight: 1.3, color: '#57534e' }}>
+          <div className="font-serif" style={{ fontSize: 20, fontWeight: 500, lineHeight: 1.3, color: 'var(--g-text2)' }}>
             {formattedDate}
           </div>
           {countdown && (
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '6px 14px', background: '#fff', border: '1px solid #fce7f3', borderRadius: 99 }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '6px 14px', background: 'var(--g-surface)', border: '1px solid var(--g-pink-border)', borderRadius: 99 }}>
               <span style={{ width: 6, height: 6, borderRadius: 99, background: '#e11d48' }} />
-              <span style={{ fontSize: 12, fontWeight: 500, color: '#57534e', fontVariantNumeric: 'tabular-nums' }}>{countdown}</span>
+              <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--g-text2)', fontVariantNumeric: 'tabular-nums' }}>{countdown}</span>
             </div>
           )}
         </div>
@@ -174,7 +174,7 @@ export default function GuestHome({
             position: 'fixed', left: 16, right: 16, bottom: showToast ? 16 : -100,
             zIndex: 50, maxWidth: 460, margin: '0 auto',
             display: 'flex', gap: 12, alignItems: 'flex-start', padding: 16,
-            borderRadius: 16, background: '#ecfdf5', border: '1px solid #a7f3d0',
+            borderRadius: 16, background: 'var(--g-ok-bg)', border: '1px solid var(--g-ok-border)',
             boxShadow: '0 8px 24px rgba(16,185,129,0.18)',
             transition: 'bottom .35s ease, opacity .35s ease',
             opacity: showToast ? 1 : 0,
@@ -182,7 +182,7 @@ export default function GuestHome({
           }}
         >
           <CheckIcon />
-          <div style={{ fontSize: 12, lineHeight: 1.5, color: '#047857', flex: 1 }}>
+          <div style={{ fontSize: 12, lineHeight: 1.5, color: 'var(--g-ok-text)', flex: 1 }}>
             We&apos;ve let {brideName} and {groomName} know.
             {deadline && <> You can change this until {deadline}.</>}
           </div>
@@ -190,7 +190,7 @@ export default function GuestHome({
             type="button"
             onClick={() => setShowToast(false)}
             aria-label="Dismiss"
-            style={{ background: 'none', border: 'none', color: '#047857', opacity: 0.6, cursor: 'pointer', fontSize: 16, lineHeight: 1, padding: 2 }}
+            style={{ background: 'none', border: 'none', color: 'var(--g-ok-text)', opacity: 0.6, cursor: 'pointer', fontSize: 16, lineHeight: 1, padding: 2 }}
           >
             ×
           </button>
@@ -201,18 +201,18 @@ export default function GuestHome({
 
         {/* Details */}
         {hasDetails && (
-          <div style={{ background: '#fff', border: '1px solid #fce7f3', borderRadius: 24, boxShadow: '0 1px 2px rgba(254,205,211,0.5)', padding: '4px 20px' }}>
+          <div style={{ background: 'var(--g-surface)', border: '1px solid var(--g-pink-border)', borderRadius: 24, boxShadow: '0 1px 2px rgba(254,205,211,0.5)', padding: '4px 20px' }}>
             {locations.length > 0 && locations.map((loc, i) => (
               <div
                 key={loc.id}
-                style={{ display: 'flex', gap: 14, alignItems: 'flex-start', padding: '18px 0', borderBottom: i < locations.length - 1 || wedding.dress_code ? '1px solid #f5f5f4' : 'none' }}
+                style={{ display: 'flex', gap: 14, alignItems: 'flex-start', padding: '18px 0', borderBottom: i < locations.length - 1 || wedding.dress_code ? '1px solid var(--g-line)' : 'none' }}
               >
                 <PinIcon />
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: 1 }}>
                   <div style={rowLabel}>{loc.label}{loc.time_label ? ` · ${loc.time_label}` : ''}</div>
                   {loc.venue_name && <div style={rowValue}>{loc.venue_name}</div>}
                   {loc.venue_address && (
-                    <div style={{ fontSize: 13, lineHeight: 1.5, color: '#57534e' }}>{loc.venue_address}</div>
+                    <div style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--g-text2)' }}>{loc.venue_address}</div>
                   )}
                   <div style={{ display: 'flex', gap: 8, paddingTop: 8, flexWrap: 'wrap' }}>
                     <a href={mapsUrl(loc)} target="_blank" rel="noopener noreferrer" style={ghostBtn}>Open in Maps</a>
@@ -223,7 +223,7 @@ export default function GuestHome({
             ))}
 
             {locations.length === 0 && ceremony && (
-              <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', padding: '18px 0', borderBottom: '1px solid #f5f5f4' }}>
+              <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', padding: '18px 0', borderBottom: '1px solid var(--g-line)' }}>
                 <CalendarIcon />
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                   <div style={rowLabel}>Ceremony</div>
@@ -233,13 +233,13 @@ export default function GuestHome({
             )}
 
             {locations.length === 0 && (wedding.venue_name || wedding.venue_address) && (
-              <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', padding: '18px 0', borderBottom: wedding.dress_code ? '1px solid #f5f5f4' : 'none' }}>
+              <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', padding: '18px 0', borderBottom: wedding.dress_code ? '1px solid var(--g-line)' : 'none' }}>
                 <PinIcon />
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: 1 }}>
                   <div style={rowLabel}>Venue</div>
                   {wedding.venue_name && <div style={rowValue}>{wedding.venue_name}</div>}
                   {wedding.venue_address && (
-                    <div style={{ fontSize: 13, lineHeight: 1.5, color: '#57534e' }}>{wedding.venue_address}</div>
+                    <div style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--g-text2)' }}>{wedding.venue_address}</div>
                   )}
                   <div style={{ display: 'flex', gap: 8, paddingTop: 8, flexWrap: 'wrap' }}>
                     {directionsUrl && (
@@ -282,23 +282,23 @@ export default function GuestHome({
                 Confirm your attendance
               </Link>
               {deadline && (
-                <div style={{ textAlign: 'center', fontSize: 12, color: '#a8a29e' }}>Please reply by {deadline}</div>
+                <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--g-muted)' }}>Please reply by {deadline}</div>
               )}
             </div>
           )
         )}
 
         {/* Registry */}
-        <div style={{ background: '#fff', border: '1px solid #fce7f3', borderRadius: 24, boxShadow: '0 1px 2px rgba(254,205,211,0.5)', padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div style={{ background: 'var(--g-surface)', border: '1px solid var(--g-pink-border)', borderRadius: 24, boxShadow: '0 1px 2px rgba(254,205,211,0.5)', padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
-            <div className="font-serif" style={{ fontSize: 20, fontWeight: 600, lineHeight: 1.25, color: '#1c1917' }}>Gift registry</div>
+            <div className="font-serif" style={{ fontSize: 20, fontWeight: 600, lineHeight: 1.25, color: 'var(--g-text)' }}>Gift registry</div>
             {registryRemaining > 0 && (
-              <span style={{ padding: '4px 10px', borderRadius: 99, fontSize: 11, fontWeight: 600, background: '#f5f5f4', color: '#57534e', whiteSpace: 'nowrap' }}>
+              <span style={{ padding: '4px 10px', borderRadius: 99, fontSize: 11, fontWeight: 600, background: 'var(--g-line)', color: 'var(--g-text2)', whiteSpace: 'nowrap' }}>
                 {registryRemaining} left
               </span>
             )}
           </div>
-          <div style={{ fontSize: 13, lineHeight: 1.6, color: '#57534e' }}>
+          <div style={{ fontSize: 13, lineHeight: 1.6, color: 'var(--g-text2)' }}>
             Claimed gifts are held for 48 hours, and nobody else sees what you picked.
           </div>
           <Link href={`/${slug}/registry`} style={{ ...ghostBtn, alignSelf: 'flex-start', padding: '10px 18px', fontSize: 14 }}>
@@ -328,11 +328,11 @@ export default function GuestHome({
         )}
 
         {/* Footer */}
-        <div style={{ textAlign: 'center', padding: '12px 0 4px', borderTop: '1px solid #f0eae5' }}>
-          <div className="font-serif" style={{ fontSize: 14, color: '#57534e' }}>
+        <div style={{ textAlign: 'center', padding: '12px 0 4px', borderTop: '1px solid var(--g-footer-line)' }}>
+          <div className="font-serif" style={{ fontSize: 14, color: 'var(--g-text2)' }}>
             Made with <a href="https://nemiplanner.xyz" style={{ color: '#e11d48', textDecoration: 'none' }}>NemiPlanner</a>
           </div>
-          <div style={{ fontSize: 12, lineHeight: 1.6, color: '#a8a29e', paddingTop: 4 }}>
+          <div style={{ fontSize: 12, lineHeight: 1.6, color: 'var(--g-muted)', paddingTop: 4 }}>
             Plan your own wedding — nemiplanner.xyz
           </div>
         </div>

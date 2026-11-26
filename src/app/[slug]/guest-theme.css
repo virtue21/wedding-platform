@@ -1,0 +1,87 @@
+/* Guest-page theme. Light by default; follows the guest's phone/computer
+   when it is set to dark mode. Admin/setup pages are unaffected — every
+   rule here is scoped to .guest-theme (the [slug] layout wrapper). */
+
+.guest-theme {
+  --g-bg: #fdf8f4;
+  --g-surface: #ffffff;
+  --g-text: #1c1917;
+  --g-text2: #57534e;
+  --g-muted: #a8a29e;
+  --g-line: #f5f5f4;
+  --g-border: #e7e5e4;
+  --g-pink-border: #fce7f3;
+  --g-hero: #fff1f2;
+  --g-fade: rgba(253, 248, 244, 0.96);
+  --g-dot: #d6d3d1;
+  --g-ok-bg: #ecfdf5;
+  --g-ok-border: #a7f3d0;
+  --g-ok-text: #047857;
+  --g-footer-line: #f0eae5;
+  background: var(--g-bg);
+  color: var(--g-text);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  .guest-theme {
+    --g-bg: #16110f;
+    --g-surface: #221b18;
+    --g-text: #f5efe9;
+    --g-text2: #cfc6bf;
+    --g-muted: #8f857e;
+    --g-line: #322925;
+    --g-border: #3d3330;
+    --g-pink-border: #4a2a33;
+    --g-hero: #2a1a1e;
+    --g-fade: rgba(22, 17, 15, 0.96);
+    --g-dot: #4a403b;
+    --g-ok-bg: #0f2a20;
+    --g-ok-border: #1f5a44;
+    --g-ok-text: #6ee7b7;
+    --g-footer-line: #2c2421;
+    color-scheme: dark;
+  }
+
+  /* Surfaces */
+  .guest-theme .bg-white,
+  .guest-theme .bg-white\/90,
+  .guest-theme .bg-white\/95 { background-color: var(--g-surface); }
+  .guest-theme .bg-stone-50,
+  .guest-theme .bg-stone-50\/50,
+  .guest-theme .bg-stone-100 { background-color: #2b2320; }
+  .guest-theme .bg-rose-50,
+  .guest-theme .bg-rose-50\/50 { background-color: #2e1c21; }
+  .guest-theme .bg-red-50 { background-color: #3a1618; }
+  .guest-theme .bg-emerald-50 { background-color: var(--g-ok-bg); }
+
+  /* Text */
+  .guest-theme .text-stone-900,
+  .guest-theme .text-stone-800 { color: var(--g-text); }
+  .guest-theme .text-stone-700,
+  .guest-theme .text-stone-600 { color: var(--g-text2); }
+  .guest-theme .text-stone-500,
+  .guest-theme .text-stone-400 { color: var(--g-muted); }
+  .guest-theme .text-stone-300 { color: #6b625c; }
+  .guest-theme .text-emerald-700 { color: var(--g-ok-text); }
+
+  /* Borders */
+  .guest-theme .border-stone-100,
+  .guest-theme .border-stone-200,
+  .guest-theme .border-stone-300 { border-color: var(--g-border); }
+  .guest-theme .border-rose-50,
+  .guest-theme .border-rose-100 { border-color: var(--g-pink-border); }
+  .guest-theme .border-red-100 { border-color: #5a2326; }
+  .guest-theme .border-emerald-100 { border-color: var(--g-ok-border); }
+
+  /* Form fields */
+  .guest-theme input,
+  .guest-theme select,
+  .guest-theme textarea {
+    background-color: var(--g-surface);
+    color: var(--g-text);
+    border-color: var(--g-border);
+  }
+  .guest-theme input::placeholder,
+  .guest-theme textarea::placeholder { color: var(--g-muted); }
+}

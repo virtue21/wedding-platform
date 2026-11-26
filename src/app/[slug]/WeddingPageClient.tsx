@@ -60,7 +60,7 @@ export default function WeddingPageClient({
   ]
 
   return (
-    <div className="min-h-screen bg-[#fdf8f4]">
+    <div className="min-h-screen bg-[var(--g-bg)]">
       <Celebration />
       {/* Sticky top nav — hidden on Home, where the hero already carries
           the couple's names and the RSVP action */}
@@ -127,11 +127,11 @@ export default function WeddingPageClient({
             >
               <span
                 className="rounded-full"
-                style={{ width: 6, height: 6, background: activeTab === tab.id ? '#e11d48' : '#d6d3d1' }}
+                style={{ width: 6, height: 6, background: activeTab === tab.id ? '#e11d48' : 'var(--g-dot)' }}
               />
               <span
                 className="font-semibold"
-                style={{ fontSize: 12, letterSpacing: '0.04em', color: activeTab === tab.id ? '#e11d48' : '#a8a29e' }}
+                style={{ fontSize: 12, letterSpacing: '0.04em', color: activeTab === tab.id ? '#e11d48' : 'var(--g-muted)' }}
               >
                 {tab.label}
               </span>
@@ -141,8 +141,8 @@ export default function WeddingPageClient({
             href={`/${slug}/registry`}
             className="flex-1 flex flex-col items-center justify-center py-3.5 gap-2"
           >
-            <span className="rounded-full" style={{ width: 6, height: 6, background: '#d6d3d1' }} />
-            <span className="font-semibold" style={{ fontSize: 12, letterSpacing: '0.04em', color: '#a8a29e' }}>
+            <span className="rounded-full" style={{ width: 6, height: 6, background: 'var(--g-dot)' }} />
+            <span className="font-semibold" style={{ fontSize: 12, letterSpacing: '0.04em', color: 'var(--g-muted)' }}>
               Registry
             </span>
           </Link>
