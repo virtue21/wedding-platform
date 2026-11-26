@@ -77,7 +77,7 @@ export default async function RsvpPage({
   const action = submitRsvp.bind(null, params.slug)
 
   return (
-    <div className="min-h-screen bg-[#fdf8f4]">
+    <div className="min-h-screen bg-[var(--g-bg)]">
       <RsvpPageTracker weddingSlug={params.slug} />
       <div className="max-w-lg mx-auto px-5 py-10">
         <Link href={`/${params.slug}`} className="inline-flex items-center gap-1.5 text-sm text-stone-400 hover:text-rose-400 transition-colors mb-8">
