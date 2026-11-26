@@ -6,6 +6,7 @@ import { saveWeddingSetup } from './actions'
 import { slugify } from '@/lib/slugify'
 import SlugField from './SlugField'
 import QRDownload from './QRDownload'
+import SetupSection from './SetupSection'
 import LocationsEditor from './LocationsEditor'
 import MusicUpload from './MusicUpload'
 import PaymentMethodsSection from './PaymentMethodsSection'
@@ -101,9 +102,7 @@ export default async function SetupPage({
         )}
 
         {/* Wedding Details */}
-        <section className="card">
-          <h2 className="heading-serif text-2xl font-semibold mb-1">Wedding details</h2>
-          <p className="text-sm text-stone-400 mb-6">This information will be shown to your guests.</p>
+        <SetupSection title="Wedding details" subtitle="This information will be shown to your guests." defaultOpen={!wedding}>
           <form action={saveWeddingSetup} className="space-y-5">
             <div>
               <label className="block text-xs font-medium text-stone-400 uppercase tracking-wide mb-1.5">
@@ -202,71 +201,55 @@ export default async function SetupPage({
               </button>
             </div>
           </form>
-        </section>
+        </SetupSection>
 
         {/* Locations */}
-        <section className="card">
-          <h2 className="heading-serif text-2xl font-semibold mb-1">Locations</h2>
-          <p className="text-sm text-stone-400 mb-5">
-            Add each place guests need to be — church, reception and so on — with its own venue and time.
-          </p>
+        <SetupSection title="Locations" subtitle="Add each place guests need to be — church, reception and so on — with its own venue and time.">
           {wedding ? (
             <LocationsEditor initial={locations} />
           ) : (
             <p className="text-sm text-stone-400">Save your wedding details above first.</p>
           )}
-        </section>
+        </SetupSection>
 
         {/* Payment Methods */}
-        <section className="card">
-          <h2 className="heading-serif text-2xl font-semibold mb-1">Payment methods for cash gifts</h2>
-          <p className="text-sm text-stone-400 mb-5">
-            Add one account per currency. Guests will be able to choose which one to use when sending a cash gift.
-          </p>
+        <SetupSection title="Payment methods for cash gifts" subtitle="Add one account per currency. Guests will be able to choose which one to use when sending a cash gift.">
           <PaymentMethodsSection
             weddingId={wedding?.id ?? null}
             initialMethods={paymentMethods}
           />
-        </section>
+        </SetupSection>
 
         {/* Cover Image */}
-        <section className="card">
-          <h2 className="heading-serif text-2xl font-semibold mb-1">Cover image</h2>
-          <p className="text-sm text-stone-400 mb-5">Shown as the banner on your wedding page.</p>
-
+        <SetupSection title="Cover image" subtitle="Shown as the banner on your wedding page.">
           <CoverImageUpload userId={user.id} currentUrl={wedding?.cover_image_url ?? null} />
-        </section>
+        </SetupSection>
 
         {/* Background music */}
-        <section className="card">
-          <h2 className="heading-serif text-2xl font-semibold mb-1">Background music</h2>
-          <p className="text-sm text-stone-400 mb-5">A song that plays while guests browse your wedding page.</p>
+        <SetupSection title="Background music" subtitle="A song that plays while guests browse your wedding page.">
           {wedding ? (
             <MusicUpload userId={user.id} currentUrl={wedding.music_url ?? null} />
           ) : (
             <p className="text-sm text-stone-400">Save your wedding details above first.</p>
           )}
-        </section>
+        </SetupSection>
 
         {/* Love Story */}
         {wedding && (
-          <section className="card">
+          <SetupSection title="Your love story" subtitle="Tell your story in your own words — our AI will turn it into beautiful slides for your guests.">
             <StorySetup weddingId={wedding.id} initialSlides={storySlides} canIllustrate={canIllustrate} />
-          </section>
+          </SetupSection>
         )}
 
         {/* QR Code */}
         {wedding?.slug && (
-          <section className="card">
-            <h2 className="heading-serif text-2xl font-semibold mb-1">Your QR code</h2>
-            <p className="text-sm text-stone-400 mb-5">
-              Guests scan this to reach your wedding page at{' '}
-              <a href={guestUrl} target="_blank" className="text-rose-500 underline underline-offset-2">
-                {guestUrl}
-              </a>
-            </p>
+          <SetupSection
+            title="Your QR code"
+            subtitle={<>Guests scan this to reach your wedding page at{' '}
+              <a href={guestUrl} target="_blank" className="text-rose-500 underline underline-offset-2">{guestUrl}</a></>}
+          >
             <QRDownload url={guestUrl} />
-          </section>
+          </SetupSection>
         )}
       </div>
     </AdminShell>

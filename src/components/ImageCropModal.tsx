@@ -98,7 +98,7 @@ export default function ImageCropModal({ file, aspect, title = 'Adjust photo', m
               onCropChange={setCrop}
               onZoomChange={setZoom}
               onCropComplete={onCropComplete}
-              objectFit="contain"
+              objectFit="cover"
             />
           )}
           {busy && (
