@@ -151,9 +151,22 @@ export function buildInvitationEmail(data: InvitationEmailData): string {
               <p style="margin:0 0 22px;font-family:${SANS};font-size:10px;font-weight:600;letter-spacing:0.3em;text-transform:uppercase;color:${muted};">
                 Together with their families
               </p>
-              <p style="margin:0;font-family:${SERIF};font-size:48px;line-height:1.05;color:${ink};">${esc(brideName)}</p>
-              <p style="margin:6px 0;font-family:${SERIF};font-style:italic;font-size:28px;line-height:1;color:${p.accent};">&amp;</p>
-              <p style="margin:0 0 28px;font-family:${SERIF};font-size:48px;line-height:1.05;color:${ink};">${esc(groomName)}</p>
+              <!-- Names framed by a floral sprig on each side -->
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 28px;">
+                <tr>
+                  <td width="76" style="width:76px;vertical-align:middle;line-height:0;">
+                    <img src="${art('sprig-left')}" alt="" width="76" style="display:block;width:76px;height:auto;border:0;" />
+                  </td>
+                  <td style="vertical-align:middle;text-align:center;padding:0 8px;">
+                    <p style="margin:0;font-family:${SERIF};font-size:46px;line-height:1.05;color:${ink};">${esc(brideName)}</p>
+                    <p style="margin:6px 0;font-family:${SERIF};font-style:italic;font-size:28px;line-height:1;color:${p.accent};">&amp;</p>
+                    <p style="margin:0;font-family:${SERIF};font-size:46px;line-height:1.05;color:${ink};">${esc(groomName)}</p>
+                  </td>
+                  <td width="76" style="width:76px;vertical-align:middle;line-height:0;">
+                    <img src="${art('sprig-right')}" alt="" width="76" style="display:block;width:76px;height:auto;border:0;" />
+                  </td>
+                </tr>
+              </table>
               ${ornament}
               <p style="margin:28px 0 6px;font-family:${SERIF};font-style:italic;font-size:20px;color:${ink};">Dear ${esc(guestName)},</p>
               <p style="margin:0;font-family:${SANS};font-size:14px;line-height:1.8;color:${muted};">

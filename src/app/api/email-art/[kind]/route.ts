@@ -87,11 +87,33 @@ function bells(c: string) {
   </svg>`
 }
 
+// Tall branch that runs down the side of the couple's names.
+function sprig(c: string, mirror = false) {
+  const mid = shade(c.slice(1), 'ffffff', 0.35)
+  const pale = shade(c.slice(1), 'ffffff', 0.7)
+  const gold = '#d9b36c'
+  const body = `
+    <path d="M 70 10 C 40 120, 110 220, 60 330 C 40 380, 60 420, 80 450" stroke="#7f9a76" stroke-width="3" fill="none"/>
+    ${leaf(64, 40, 44, 200)}${leaf(70, 70, 46, -20, '#9db594')}
+    ${leaf(76, 140, 46, 200, '#9db594')}${leaf(84, 170, 44, -10)}
+    ${leaf(80, 250, 46, 190)}${leaf(78, 280, 42, -25, '#9db594')}
+    ${leaf(58, 360, 44, 200, '#9db594')}${leaf(62, 390, 40, -15)}
+    ${flower(66, 105, 30, c, gold, 15)}
+    ${flower(86, 215, 24, mid, gold, 0, 5)}
+    ${flower(64, 320, 28, pale, gold, 25)}
+    ${bud(78, 18, 10, mid, 10)}${bud(84, 438, 9, c, 170)}
+    <circle cx="40" cy="160" r="4" fill="${gold}"/><circle cx="110" cy="290" r="4" fill="${gold}"/>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="150" height="460" viewBox="0 0 150 460">
+    <g transform="${mirror ? 'translate(150 0) scale(-1 1)' : ''}">${body}</g></svg>`
+}
+
 export async function GET(req: Request, { params }: { params: { kind: string } }) {
   const c = new URL(req.url).searchParams.get('c') ?? 'a9824f'
   const colour = '#' + (HEX.test(c) ? c : 'a9824f')
   const svg = params.kind === 'bells' ? bells(colour) : params.kind === 'florals' ? florals(colour)
-    : params.kind === 'florals-bottom' ? florals(colour, true) : null
+    : params.kind === 'florals-bottom' ? florals(colour, true)
+    : params.kind === 'sprig-left' ? sprig(colour)
+    : params.kind === 'sprig-right' ? sprig(colour, true) : null
   if (!svg) return new Response('Not found', { status: 404 })
 
   const png = await sharp(Buffer.from(svg)).png({ compressionLevel: 9 }).toBuffer()
