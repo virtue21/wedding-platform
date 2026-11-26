@@ -9,20 +9,25 @@ export default function GuestMusic({ src }: { src: string }) {
   const audioRef = useRef<HTMLAudioElement>(null)
   const [playing, setPlaying] = useState(false)
   const userPaused = useRef(false)
+  const btnRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
-    function start() {
+    // Phones only accept a finished tap (touchend/click) as permission to
+    // play sound — a touch "pointerdown" is rejected — so listen for those,
+    // and keep listening until playback actually starts.
+    const events = ['click', 'touchend', 'keydown'] as const
+    function stop() { events.forEach(ev => document.removeEventListener(ev, start, true)) }
+    function start(e: Event) {
+      // Taps on the music button itself are handled by toggle()
+      if (btnRef.current?.contains(e.target as Node)) return
       const a = audioRef.current
-      if (!a || userPaused.current || !a.paused) return
+      if (!a || userPaused.current) { stop(); return }
+      if (!a.paused) { stop(); return }
       a.volume = 0.6
-      a.play().then(() => setPlaying(true)).catch(() => {})
+      a.play().then(() => { setPlaying(true); stop() }).catch(() => {})
     }
-    document.addEventListener('pointerdown', start, { once: true })
-    document.addEventListener('keydown', start, { once: true })
-    return () => {
-      document.removeEventListener('pointerdown', start)
-      document.removeEventListener('keydown', start)
-    }
+    events.forEach(ev => document.addEventListener(ev, start, true))
+    return stop
   }, [])
 
   function toggle(e: React.MouseEvent) {
@@ -41,10 +46,10 @@ export default function GuestMusic({ src }: { src: string }) {
 
   return (
     <>
-      <audio ref={audioRef} src={src} loop preload="none" />
+      <audio ref={audioRef} src={src} loop playsInline preload="auto" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />
       <button
+        ref={btnRef}
         type="button"
-        onPointerDown={e => e.stopPropagation()}
         onClick={toggle}
         aria-label={playing ? 'Pause music' : 'Play music'}
         className="fixed right-4 z-30 w-11 h-11 rounded-full bg-white/95 border border-rose-100 shadow-lg flex items-center justify-center text-rose-500"
