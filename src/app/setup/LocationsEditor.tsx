@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { MapPin, Plus, Trash2 } from 'lucide-react'
+import { ChevronDown, MapPin, Plus, Trash2 } from 'lucide-react'
 import type { WeddingLocation } from '@/lib/supabase/database.types'
 import { saveLocations, type LocationInput } from './actions'
 
@@ -95,7 +95,7 @@ function AddressField({ value, state, onChange }: {
           ))}
         </ul>
       )}
-      <p className="text-[11px] text-stone-400 mt-1">Pick a suggestion if one matches — otherwise just type the full address.</p>
+      <p className="text-[11px] text-stone-400 mt-1">Pick a suggestion or just type it.</p>
     </div>
   )
 }
@@ -171,41 +171,45 @@ export default function LocationsEditor({ initial }: { initial: WeddingLocation[
             </div>
           </div>
 
-          <div>
-            <label className={label}>Venue name</label>
-            <input
-              value={loc.venue_name ?? ''}
-              onChange={e => update(i, { venue_name: e.target.value })}
-              placeholder="First African Church Mission"
-              className="input"
-            />
+          <div className="grid grid-cols-2 gap-4 items-start">
+            <div>
+              <label className={label}>Venue name</label>
+              <input
+                value={loc.venue_name ?? ''}
+                onChange={e => update(i, { venue_name: e.target.value })}
+                placeholder="First African Church Mission"
+                className="input"
+              />
+            </div>
+            <div>
+              <label className={label}>Address</label>
+              <AddressField
+                value={loc.venue_address ?? ''}
+                state={loc.venue_state ?? ''}
+                onChange={(address, lat, lng) => update(i, { venue_address: address, venue_lat: lat, venue_lng: lng })}
+              />
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className={label}>State</label>
-              <select
-                value={loc.venue_state ?? ''}
-                onChange={e => update(i, { venue_state: e.target.value })}
-                className="input"
-              >
-                <option value="">— Select state —</option>
-                {NIGERIA_STATES.map(s => <option key={s} value={s}>{s}</option>)}
-              </select>
+              <div className="relative">
+                <select
+                  value={loc.venue_state ?? ''}
+                  onChange={e => update(i, { venue_state: e.target.value })}
+                  className={`input appearance-none pr-10 cursor-pointer ${loc.venue_state ? 'text-stone-800' : 'text-stone-400'}`}
+                >
+                  <option value="">Select state</option>
+                  {NIGERIA_STATES.map(s => <option key={s} value={s} className="text-stone-800">{s}</option>)}
+                </select>
+                <ChevronDown size={16} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-stone-400" />
+              </div>
             </div>
             <div>
               <label className={label}>Country</label>
               <input value="Nigeria" readOnly className="input bg-stone-50 text-stone-400" />
             </div>
-          </div>
-
-          <div>
-            <label className={label}>Address</label>
-            <AddressField
-              value={loc.venue_address ?? ''}
-              state={loc.venue_state ?? ''}
-              onChange={(address, lat, lng) => update(i, { venue_address: address, venue_lat: lat, venue_lng: lng })}
-            />
           </div>
         </div>
       ))}
