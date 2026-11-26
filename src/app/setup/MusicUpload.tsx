@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Music, Trash2 } from 'lucide-react'
+import { Music, Pause, Play, Trash2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { setMusicUrl } from './actions'
 
@@ -14,6 +14,16 @@ export default function MusicUpload({ userId, currentUrl }: { userId: string; cu
   const [url, setUrl] = useState(currentUrl)
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const previewRef = useRef<HTMLAudioElement>(null)
+  const [previewing, setPreviewing] = useState(false)
+  const [progress, setProgress] = useState(0)
+
+  function togglePreview() {
+    const a = previewRef.current
+    if (!a) return
+    if (a.paused) a.play().catch(() => setError('Could not play this song in your browser.'))
+    else a.pause()
+  }
 
   async function pick(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -53,8 +63,32 @@ export default function MusicUpload({ userId, currentUrl }: { userId: string; cu
   return (
     <div className="space-y-3">
       {url ? (
-        <div className="space-y-2">
-          <audio controls src={url} className="w-full max-w-md" />
+        <div className="space-y-3">
+          <div className="flex items-center gap-3 max-w-md rounded-xl border border-rose-100 bg-white px-3 py-2.5">
+            <button
+              type="button"
+              onClick={togglePreview}
+              aria-label={previewing ? 'Pause song' : 'Play song'}
+              className="w-10 h-10 shrink-0 rounded-full bg-rose-500 hover:bg-rose-600 text-white flex items-center justify-center"
+            >
+              {previewing ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" className="ml-0.5" />}
+            </button>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-stone-700">Your song</p>
+              <div className="h-1 mt-1.5 rounded-full bg-rose-100 overflow-hidden">
+                <div className="h-full bg-rose-500" style={{ width: `${progress}%` }} />
+              </div>
+            </div>
+            <audio
+              ref={previewRef}
+              src={url}
+              preload="metadata"
+              onTimeUpdate={e => { const a = e.currentTarget; setProgress(a.duration ? (a.currentTime / a.duration) * 100 : 0) }}
+              onEnded={() => setPreviewing(false)}
+              onPause={() => setPreviewing(false)}
+              onPlay={() => setPreviewing(true)}
+            />
+          </div>
           <div className="flex gap-3">
             <button type="button" onClick={() => inputRef.current?.click()} disabled={uploading} className="btn-ghost disabled:opacity-50">
               {uploading ? 'Uploading…' : 'Replace song'}
