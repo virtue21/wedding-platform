@@ -129,6 +129,7 @@ export async function submitRsvp(slug: string, formData: FormData) {
       calendarUrl:   `${appUrl}/api/calendar/${wedding.id}`,
       dressCode:     wedding.dress_code,
       guestPageUrl:  `${appUrl}/${slug}`,
+      assetBaseUrl:  appUrl,
       locations:     (locs ?? []).map(l => ({
         label: l.label, time: l.time_label, name: l.venue_name,
         address: l.venue_address, lat: l.venue_lat, lng: l.venue_lng,
