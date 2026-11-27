@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import type { WeddingStorySlide } from '@/lib/supabase/database.types'
+import PhotoViewer, { ExpandButton } from '@/components/PhotoViewer'
 
 type Props = {
   slides: WeddingStorySlide[]
@@ -9,6 +10,7 @@ type Props = {
 
 export default function StorySection({ slides }: Props) {
   const [current, setCurrent] = useState(0)
+  const [viewing, setViewing] = useState<string | null>(null)
   const [animating, setAnimating] = useState(false)
   const [direction, setDirection] = useState<'next' | 'prev'>('next')
 
@@ -60,6 +62,7 @@ export default function StorySection({ slides }: Props) {
 
   return (
     <div className="max-w-lg mx-auto">
+      {viewing && <PhotoViewer src={viewing} onClose={() => setViewing(null)} />}
       {/* Header */}
       <div className="px-6 pt-6 pb-4 text-center">
         <p className="text-xs text-rose-300 tracking-widest uppercase mb-1">Our Journey</p>
@@ -69,10 +72,13 @@ export default function StorySection({ slides }: Props) {
       {/* Slide card */}
       <div className="mx-4 rounded-2xl overflow-hidden shadow-lg">
         <div className="relative aspect-video w-full">
+          {hasImage && <ExpandButton onClick={() => setViewing(slide.image_url!)} />}
           {/* Background */}
           {hasImage ? (
-            <div className="absolute inset-0">
-              <img src={slide.image_url!} alt="" className="w-full h-full object-cover" />
+            <div className="absolute inset-0 overflow-hidden bg-black">
+              {/* Blurred copy fills the frame; the real photo sits on top, whole */}
+              <img src={slide.image_url!} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-70" />
+              <img src={slide.image_url!} alt="" className="relative w-full h-full object-contain" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-black/10" />
             </div>
           ) : (

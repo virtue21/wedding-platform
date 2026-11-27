@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter, usePathname } from 'next/navigation'
 import type { WeddingRow, WeddingLocation } from '@/lib/supabase/database.types'
 import { track } from '@/lib/mixpanel'
+import PhotoViewer, { ExpandButton } from '@/components/PhotoViewer'
 
 const TOAST_MS = 7000
 
@@ -113,6 +114,7 @@ export default function GuestHome({
 
   const countdown = daysAway(wedding.wedding_date)
   const deadline = formatDeadline(wedding.rsvp_deadline)
+  const [viewingCover, setViewingCover] = useState(false)
 
   const ceremony = wedding.ceremony_time
     ? wedding.doors_time
@@ -127,7 +129,11 @@ export default function GuestHome({
 
       {/* Cover — full bleed, fading into the ivory ground so the names
           land on a clean plate regardless of the photo */}
+      {viewingCover && wedding.cover_image_url && (
+        <PhotoViewer src={wedding.cover_image_url} alt={`${brideName} & ${groomName}`} onClose={() => setViewingCover(false)} />
+      )}
       <div style={{ position: 'relative', minHeight: 380, background: 'var(--g-hero)' }}>
+        {wedding.cover_image_url && <ExpandButton onClick={() => setViewingCover(true)} />}
         {wedding.cover_image_url && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
