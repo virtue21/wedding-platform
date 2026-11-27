@@ -516,6 +516,7 @@ export default function StorySetup({ weddingId, initialSlides, canIllustrate = f
         <ImageCropModal
           file={publishedCrop.file}
           aspect={16 / 9}
+          allowWhole
           title="Position this photo"
           onCancel={() => setPublishedCrop(null)}
           onConfirm={blob => handlePublishedUpload(publishedCrop.id, blob)}
@@ -526,6 +527,7 @@ export default function StorySetup({ weddingId, initialSlides, canIllustrate = f
         <ImageCropModal
           file={cropTarget.file}
           aspect={16 / 9}
+          allowWhole
           title="Position this photo"
           onCancel={() => setCropTarget(null)}
           onConfirm={blob => handleCroppedUpload(cropTarget.idx, blob)}

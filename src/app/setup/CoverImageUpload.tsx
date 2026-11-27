@@ -65,6 +65,7 @@ export default function CoverImageUpload({ userId, currentUrl }: { userId: strin
         <ImageCropModal
           file={file}
           aspect={COVER_ASPECT}
+          allowWhole
           title="Position your cover photo"
           onCancel={() => setFile(null)}
           onConfirm={save}

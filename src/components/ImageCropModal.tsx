@@ -55,11 +55,13 @@ type Props = {
   title?: string
   maxWidth?: number
   onCancel: () => void
+  /** Offer a button that uploads the photo uncropped. */
+  allowWhole?: boolean
   /** Receives the cropped JPEG; should upload and resolve when done. */
   onConfirm: (blob: Blob) => Promise<void>
 }
 
-export default function ImageCropModal({ file, aspect, title = 'Adjust photo', maxWidth = 1600, onCancel, onConfirm }: Props) {
+export default function ImageCropModal({ file, aspect, title = 'Adjust photo', maxWidth = 1600, onCancel, onConfirm, allowWhole = false }: Props) {
   const [src, setSrc] = useState<string | null>(null)
   const [crop, setCrop] = useState({ x: 0, y: 0 })
   const [zoom, setZoom] = useState(1)
@@ -74,6 +76,22 @@ export default function ImageCropModal({ file, aspect, title = 'Adjust photo', m
   }, [file])
 
   const onCropComplete = useCallback((_: Area, pixels: Area) => setArea(pixels), [])
+
+  // Upload the entire photo, uncropped (just resized), for couples who
+  // want guests to see all of it.
+  async function useWhole() {
+    if (!src) return
+    setBusy(true)
+    setError(null)
+    try {
+      const img = await new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src })
+      const blob = await cropToBlob(src, { x: 0, y: 0, width: img.naturalWidth, height: img.naturalHeight }, maxWidth)
+      await onConfirm(blob)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Upload failed — please try again.')
+      setBusy(false)
+    }
+  }
 
   async function confirm() {
     if (!src || !area) return
@@ -138,6 +156,16 @@ export default function ImageCropModal({ file, aspect, title = 'Adjust photo', m
             />
           </div>
           {error && <p className="text-xs text-red-500">{error}</p>}
+          {allowWhole && (
+            <button
+              type="button"
+              onClick={useWhole}
+              disabled={busy || !src}
+              className="w-full mb-3 py-2.5 border border-rose-200 text-rose-600 rounded-xl text-sm font-medium hover:bg-rose-50 disabled:opacity-50"
+            >
+              Use whole photo (no cropping)
+            </button>
+          )}
           <div className="flex gap-3">
             <button
               type="button"
