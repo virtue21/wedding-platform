@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getWeddingEntitlements } from '@/lib/subscription'
 import { getCoupleNames } from '@/lib/coupleNames'
 import WeddingPageClient from './WeddingPageClient'
-import type { WeddingRow, WeddingNote, WeddingPhoto, WeddingStorySlide, WeddingLocation, GalleryPhoto } from '@/lib/supabase/database.types'
+import type { WeddingRow, WeddingNote, WeddingPhoto, WeddingLocation, GalleryPhoto } from '@/lib/supabase/database.types'
 
 // A guest's very first visit — often before the couple has finished Setup —
 // can get cached with placeholder "Bride"/"Groom" fallback text baked in.
@@ -30,11 +30,10 @@ export default async function WeddingPage({
     .from('weddings').select('*').eq('slug', params.slug).single() as { data: WeddingRow | null }
   if (!wedding) notFound()
 
-  const [coupleNames, notesResult, photosResult, slidesResult, registryResult, entitlements, locationsResult, galleryResult] = await Promise.all([
+  const [coupleNames, notesResult, photosResult, registryResult, entitlements, locationsResult, galleryResult] = await Promise.all([
     getCoupleNames(wedding.user_id),
     supabase.from('wedding_notes').select('*').eq('wedding_id', wedding.id).order('created_at', { ascending: false }).limit(50),
     supabase.from('wedding_photos').select('*').eq('wedding_id', wedding.id).order('created_at', { ascending: false }).limit(50),
-    supabase.from('wedding_story_slides').select('*').eq('wedding_id', wedding.id).order('slide_number'),
     supabase.from('registry_items')
       .select('quantity_needed, quantity_claimed')
       .eq('wedding_id', wedding.id),
@@ -80,7 +79,6 @@ export default async function WeddingPage({
       initialNotes={wishesPublic ? ((notesResult.data ?? []) as WeddingNote[]) : []}
       wishesPublic={wishesPublic}
       initialPhotos={(photosResult.data ?? []) as WeddingPhoto[]}
-      storySlides={(slidesResult.data ?? []) as WeddingStorySlide[]}
       gallery={(galleryResult.data ?? []) as GalleryPhoto[]}
       slug={params.slug}
       hasMoments={hasMoments}
