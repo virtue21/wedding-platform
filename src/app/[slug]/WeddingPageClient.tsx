@@ -2,10 +2,11 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import type { WeddingRow, WeddingNote, WeddingPhoto, WeddingStorySlide, WeddingLocation } from '@/lib/supabase/database.types'
+import type { WeddingRow, WeddingNote, WeddingPhoto, WeddingStorySlide, WeddingLocation, GalleryPhoto } from '@/lib/supabase/database.types'
 import NotesSection from './NotesSection'
 import PhotosSection from './PhotosSection'
 import StorySection from './StorySection'
+import GallerySection from './GallerySection'
 import GuestHome from './GuestHome'
 import Celebration from './Celebration'
 
@@ -21,6 +22,7 @@ type Props = {
   wishesPublic?: boolean
   initialPhotos: WeddingPhoto[]
   storySlides: WeddingStorySlide[]
+  gallery?: GalleryPhoto[]
   slug: string
   hasMoments: boolean
   momentsCap?: number | null
@@ -41,6 +43,7 @@ export default function WeddingPageClient({
   wishesPublic = true,
   initialPhotos,
   storySlides,
+  gallery = [],
   slug,
   hasMoments,
   momentsCap,
@@ -99,7 +102,11 @@ export default function WeddingPageClient({
 
         {/* ── STORY TAB ── */}
         {activeTab === 'story' && (
-          <StorySection slides={storySlides} />
+          <>
+            {(storySlides.length > 0 || gallery.length === 0) && <StorySection slides={storySlides} />}
+            {gallery.length > 0 && storySlides.length === 0 && <div className="h-4" />}
+            <GallerySection photos={gallery} coupleNames={`${brideName} & ${groomName}`} />
+          </>
         )}
 
         {/* ── WISHES TAB ── */}

@@ -472,6 +472,33 @@ export type Database = {
         }
         Relationships: []
       }
+      wedding_gallery: {
+        Row: {
+          id: string
+          wedding_id: string
+          image_url: string
+          thumb_url: string | null
+          caption: string | null
+          sort_order: number
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          wedding_id: string
+          image_url: string
+          thumb_url?: string | null
+          caption?: string | null
+          sort_order?: number
+          created_at?: string
+        }
+        Update: {
+          image_url?: string
+          thumb_url?: string | null
+          caption?: string | null
+          sort_order?: number
+        }
+        Relationships: []
+      }
       cash_gift_receipts: {
         Row: {
           id: string
@@ -762,6 +789,7 @@ export type WeddingNote = Tables<'wedding_notes'>
 export type WeddingPhoto = Tables<'wedding_photos'>
 export type WeddingStorySlide = Tables<'wedding_story_slides'>
 export type WeddingLocation = Tables<'wedding_locations'>
+export type GalleryPhoto = Tables<'wedding_gallery'>
 
 export type Plan = Tables<'plans'>
 export type WeddingSubscription = Tables<'wedding_subscriptions'>

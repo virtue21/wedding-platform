@@ -11,12 +11,10 @@ import LocationsEditor from './LocationsEditor'
 import MusicUpload from './MusicUpload'
 import PaymentMethodsSection from './PaymentMethodsSection'
 import CoverImageUpload from './CoverImageUpload'
-import StorySetup from './StorySetup'
 import SetupTracker from './SetupTracker'
 import type { Database } from '@/lib/supabase/database.types'
-import type { WeddingStorySlide, WeddingLocation } from '@/lib/supabase/database.types'
+import type { WeddingLocation } from '@/lib/supabase/database.types'
 import { isSubscriptionActive } from '@/lib/subscription'
-import { storyImagesEntitlement } from '@/lib/storyImages'
 
 type WeddingRow = Database['public']['Tables']['weddings']['Row']
 type ProfileRow = Database['public']['Tables']['user_profiles']['Row']
@@ -38,23 +36,15 @@ export default async function SetupPage({
     ? await supabase.from('wedding_payment_methods')
         .select('*').eq('wedding_id', weddingResult.data.id).order('created_at')
     : { data: [] }
-  const storySlidesResult = weddingResult.data
-    ? await supabase.from('wedding_story_slides')
-        .select('*').eq('wedding_id', weddingResult.data.id).order('slide_number')
-    : { data: [] }
   const profile        = profileResult.data as ProfileRow | null
   const wedding        = weddingResult.data as WeddingRow | null
   const paymentMethods = (paymentMethodsResult.data ?? []) as import('@/lib/supabase/database.types').WeddingPaymentMethod[]
-  const storySlides    = (storySlidesResult.data ?? []) as WeddingStorySlide[]
   const { data: locationRows } = weddingResult.data
     ? await supabase.from('wedding_locations').select('*').eq('wedding_id', weddingResult.data.id).order('sort_order')
     : { data: [] }
   const locations = (locationRows ?? []) as WeddingLocation[]
 
   const subActive = wedding ? await isSubscriptionActive(wedding.id) : false
-  // Hidden entirely unless the couple's plan includes it — no teasing a
-  // button that only errors.
-  const canIllustrate = wedding ? (await storyImagesEntitlement(wedding.id)).entitled : false
 
   const defaultSlug = wedding?.slug ?? slugify(profile?.bride_name ?? '', profile?.groom_name ?? '')
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ?? 'http://localhost:3000'
@@ -65,7 +55,7 @@ export default async function SetupPage({
       <SetupTracker saved={!!searchParams.saved} />
       <div className="mb-6">
         <h1 className="font-serif text-3xl font-bold text-stone-800 mb-1">Setup</h1>
-        <p className="text-stone-400 text-sm">Your wedding details, payments, and story — shown to guests.</p>
+        <p className="text-stone-400 text-sm">Your wedding details and payments — shown to guests. Your story and photos live in Story &amp; gallery.</p>
       </div>
 
       <div className="space-y-6">
@@ -233,13 +223,6 @@ export default async function SetupPage({
             <p className="text-sm text-stone-400">Save your wedding details above first.</p>
           )}
         </SetupSection>
-
-        {/* Love Story */}
-        {wedding && (
-          <SetupSection title="Your love story" subtitle="Tell your story in your own words — our AI will turn it into beautiful slides for your guests.">
-            <StorySetup weddingId={wedding.id} initialSlides={storySlides} canIllustrate={canIllustrate} />
-          </SetupSection>
-        )}
 
         {/* QR Code */}
         {wedding?.slug && (
