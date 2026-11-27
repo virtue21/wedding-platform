@@ -54,6 +54,11 @@ export type Database = {
           dress_code: string | null
           rsvp_deadline: string | null
           music_url: string | null
+          story_title: string | null
+          story_text: string | null
+          show_story: boolean
+          show_gallery: boolean
+          gallery_downloads: boolean
           wishes_public: boolean
           bride_instagram: string | null
           groom_instagram: string | null
@@ -85,6 +90,11 @@ export type Database = {
           dress_code?: string | null
           rsvp_deadline?: string | null
           music_url?: string | null
+          story_title?: string | null
+          story_text?: string | null
+          show_story?: boolean
+          show_gallery?: boolean
+          gallery_downloads?: boolean
           wishes_public?: boolean
           bride_instagram?: string | null
           groom_instagram?: string | null
@@ -114,6 +124,11 @@ export type Database = {
           dress_code?: string | null
           rsvp_deadline?: string | null
           music_url?: string | null
+          story_title?: string | null
+          story_text?: string | null
+          show_story?: boolean
+          show_gallery?: boolean
+          gallery_downloads?: boolean
           wishes_public?: boolean
           bride_instagram?: string | null
           groom_instagram?: string | null

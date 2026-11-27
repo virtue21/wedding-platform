@@ -1,37 +1,38 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Download, Share2, ChevronLeft, ChevronRight, X, Loader2 } from 'lucide-react'
+import { Expand, Download, Share2, ChevronLeft, ChevronRight, X, Loader2 } from 'lucide-react'
 import type { GalleryPhoto } from '@/lib/supabase/database.types'
 
-export default function GallerySection({ photos, coupleNames }: { photos: GalleryPhoto[]; coupleNames: string }) {
+/** Two-column masonry grid; photos keep their own shape. */
+export function GalleryGrid({ photos, coupleNames, allowSave }: { photos: GalleryPhoto[]; coupleNames: string; allowSave: boolean }) {
   const [open, setOpen] = useState<number | null>(null)
-  if (!photos.length) return null
-
+  if (!photos.length) {
+    return <p className="text-center text-sm text-stone-400 py-10">Photos are coming soon.</p>
+  }
   return (
-    <section className="max-w-lg mx-auto px-4 pb-6">
-      <div className="text-center pt-2 pb-4">
-        <p className="text-xs text-rose-300 tracking-widest uppercase mb-1">Gallery</p>
-        <h2 className="font-serif text-2xl text-stone-800">Moments we love</h2>
-      </div>
-      <div className="grid grid-cols-2 gap-2">
+    <>
+      <div className="columns-2 gap-3 [column-fill:_balance]">
         {photos.map((p, i) => (
           <button
             key={p.id}
             type="button"
             onClick={() => setOpen(i)}
-            className={`relative overflow-hidden rounded-xl bg-stone-100 ${i % 5 === 0 ? 'col-span-2 aspect-[4/3]' : 'aspect-square'}`}
+            className="relative mb-3 block w-full break-inside-avoid overflow-hidden rounded-2xl bg-stone-100"
             aria-label={p.caption ?? `Photo ${i + 1}`}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={p.thumb_url ?? p.image_url} alt={p.caption ?? ''} loading="lazy" className="w-full h-full object-cover" />
+            <img src={p.thumb_url ?? p.image_url} alt={p.caption ?? ''} loading="lazy" className="block w-full h-auto" />
+            <span className="absolute bottom-2 right-2 w-8 h-8 rounded-full bg-white/90 text-stone-700 flex items-center justify-center shadow-sm">
+              <Expand size={14} />
+            </span>
           </button>
         ))}
       </div>
       {open !== null && (
-        <GalleryViewer photos={photos} start={open} coupleNames={coupleNames} onClose={() => setOpen(null)} />
+        <GalleryViewer photos={photos} start={open} coupleNames={coupleNames} allowSave={allowSave} onClose={() => setOpen(null)} />
       )}
-    </section>
+    </>
   )
 }
 
@@ -41,8 +42,8 @@ function fileName(p: GalleryPhoto, i: number, names: string) {
   return `${base}-${i + 1}.${ext}`
 }
 
-function GalleryViewer({ photos, start, coupleNames, onClose }: {
-  photos: GalleryPhoto[]; start: number; coupleNames: string; onClose: () => void
+export function GalleryViewer({ photos, start, coupleNames, allowSave = true, onClose }: {
+  photos: GalleryPhoto[]; start: number; coupleNames: string; allowSave?: boolean; onClose: () => void
 }) {
   const [i, setI] = useState(start)
   const [busy, setBusy] = useState<'share' | 'download' | null>(null)
@@ -140,14 +141,14 @@ function GalleryViewer({ photos, start, coupleNames, onClose }: {
 
       <div className="px-4 pt-2 text-center" style={{ paddingBottom: 'calc(18px + env(safe-area-inset-bottom))' }}>
         {photo.caption && <p className="text-white/85 text-sm mb-3">{photo.caption}</p>}
-        <div className="flex justify-center gap-3">
+        {allowSave && <div className="flex justify-center gap-3">
           <button type="button" onClick={download} disabled={!!busy} className={btn}>
             {busy === 'download' ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />} Download
           </button>
           <button type="button" onClick={share} disabled={!!busy} className={btn}>
             {busy === 'share' ? <Loader2 size={16} className="animate-spin" /> : <Share2 size={16} />} Share
           </button>
-        </div>
+        </div>}
       </div>
     </div>
   )

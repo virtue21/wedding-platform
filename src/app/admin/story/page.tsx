@@ -1,10 +1,9 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-import StorySetup from '@/app/setup/StorySetup'
+import StoryEditor from './StoryEditor'
 import GalleryManager from './GalleryManager'
 import SetupSection from '@/app/setup/SetupSection'
-import { storyImagesEntitlement } from '@/lib/storyImages'
-import type { WeddingStorySlide, GalleryPhoto } from '@/lib/supabase/database.types'
+import type { GalleryPhoto } from '@/lib/supabase/database.types'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,14 +11,11 @@ export default async function StoryGalleryPage() {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/auth/login')
-  const { data: wedding } = await supabase.from('weddings').select('id').eq('user_id', user.id).single()
+  const { data: wedding } = await supabase.from('weddings').select('id, story_title, story_text, show_story, show_gallery, gallery_downloads').eq('user_id', user.id).single()
   if (!wedding) redirect('/setup')
 
-  const [slidesResult, galleryResult, ent] = await Promise.all([
-    supabase.from('wedding_story_slides').select('*').eq('wedding_id', wedding.id).order('slide_number'),
-    supabase.from('wedding_gallery').select('*').eq('wedding_id', wedding.id).order('sort_order').order('created_at'),
-    storyImagesEntitlement(wedding.id),
-  ])
+  const galleryResult = await supabase.from('wedding_gallery').select('*')
+    .eq('wedding_id', wedding.id).order('sort_order').order('created_at')
 
   return (
     <div className="space-y-6">
@@ -28,12 +24,14 @@ export default async function StoryGalleryPage() {
         <p className="text-stone-400 text-sm">Your love story and photos. Guests see them on the Story tab of your wedding page.</p>
       </div>
 
-      <SetupSection defaultOpen title="Your love story" subtitle="Tell your story in your own words — our AI will turn it into beautiful slides for your guests.">
-        <StorySetup
-          weddingId={wedding.id}
-          initialSlides={(slidesResult.data ?? []) as WeddingStorySlide[]}
-          canIllustrate={ent.entitled}
-        />
+      <SetupSection defaultOpen title="Your love story" subtitle="Write it in your own words. Guests read it exactly as you write it, paragraph breaks and all.">
+        <StoryEditor initial={{
+          story_title: wedding.story_title ?? null,
+          story_text: wedding.story_text ?? null,
+          show_story: wedding.show_story ?? true,
+          show_gallery: wedding.show_gallery ?? true,
+          gallery_downloads: wedding.gallery_downloads ?? true,
+        }} />
       </SetupSection>
 
       <SetupSection defaultOpen title="Gallery" subtitle="Pre-wedding shoots, engagement photos, favourite moments. Uploaded at full size so guests can download and share them.">

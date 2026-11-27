@@ -2,11 +2,10 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import type { WeddingRow, WeddingNote, WeddingPhoto, WeddingStorySlide, WeddingLocation, GalleryPhoto } from '@/lib/supabase/database.types'
+import type { WeddingRow, WeddingNote, WeddingPhoto, WeddingLocation, GalleryPhoto } from '@/lib/supabase/database.types'
 import NotesSection from './NotesSection'
 import PhotosSection from './PhotosSection'
-import StorySection from './StorySection'
-import GallerySection from './GallerySection'
+import StoryTab from './StoryTab'
 import GuestHome from './GuestHome'
 import Celebration from './Celebration'
 
@@ -21,7 +20,6 @@ type Props = {
   initialNotes: WeddingNote[]
   wishesPublic?: boolean
   initialPhotos: WeddingPhoto[]
-  storySlides: WeddingStorySlide[]
   gallery?: GalleryPhoto[]
   slug: string
   hasMoments: boolean
@@ -42,7 +40,6 @@ export default function WeddingPageClient({
   initialNotes,
   wishesPublic = true,
   initialPhotos,
-  storySlides,
   gallery = [],
   slug,
   hasMoments,
@@ -54,10 +51,12 @@ export default function WeddingPageClient({
   locations = [],
 }: Props) {
   const [activeTab, setActiveTab] = useState<Tab>('home')
+  const showStory = wedding.show_story ?? true
+  const showGallery = wedding.show_gallery ?? true
 
   const tabs: { id: Tab; icon: string; label: string }[] = [
     { id: 'home',    icon: '🏠', label: 'Home' },
-    { id: 'story',   icon: '💑', label: 'Story' },
+    ...(showStory || showGallery ? [{ id: 'story' as Tab, icon: '💑', label: showStory ? 'Story' : 'Gallery' }] : []),
     { id: 'wishes',  icon: '💌', label: 'Wishes' },
     ...(hasMoments ? [{ id: 'moments' as Tab, icon: '📸', label: 'Moments' }] : []),
   ]
@@ -102,11 +101,16 @@ export default function WeddingPageClient({
 
         {/* ── STORY TAB ── */}
         {activeTab === 'story' && (
-          <>
-            {(storySlides.length > 0 || gallery.length === 0) && <StorySection slides={storySlides} />}
-            {gallery.length > 0 && storySlides.length === 0 && <div className="h-4" />}
-            <GallerySection photos={gallery} coupleNames={`${brideName} & ${groomName}`} />
-          </>
+          <StoryTab
+            coupleNames={`${brideName} & ${groomName}`}
+            title={wedding.story_title ?? null}
+            text={wedding.story_text ?? null}
+            leadPhoto={gallery[0]?.image_url ?? wedding.cover_image_url ?? null}
+            photos={showGallery ? gallery : []}
+            showStory={showStory}
+            showGallery={showGallery}
+            allowSave={wedding.gallery_downloads ?? true}
+          />
         )}
 
         {/* ── WISHES TAB ── */}
