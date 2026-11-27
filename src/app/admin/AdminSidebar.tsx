@@ -6,7 +6,7 @@ import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import {
   LayoutGrid, Users, Share2, Grid2x2, Gift, MessageSquare,
-  CreditCard, Settings as SettingsIcon, SlidersHorizontal, ChevronLeft, type LucideIcon,
+  Images, CreditCard, Settings as SettingsIcon, SlidersHorizontal, ChevronLeft, type LucideIcon,
 } from 'lucide-react'
 import { signOut } from '@/app/auth/actions'
 
@@ -21,6 +21,7 @@ const WEDDING_NAV: NavItem[] = [
 
 const GUEST_PAGE_NAV: NavItem[] = [
   { href: '/admin/registry', label: 'Registry', icon: Gift },
+  { href: '/admin/story', label: 'Story & gallery', icon: Images },
   { href: '/admin/wall', label: 'Wall', icon: MessageSquare },
 ]
 
