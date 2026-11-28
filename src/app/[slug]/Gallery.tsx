@@ -1,18 +1,52 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Expand, Download, Share2, ChevronLeft, ChevronRight, X, Loader2 } from 'lucide-react'
 import type { GalleryPhoto } from '@/lib/supabase/database.types'
 
-/** Photo book: one photo per page, swipe or tap the arrows to turn the page. */
+type Pt = { x: number; y: number }
+
+// Clip a polygon to the half-plane where (X - m)·n <= 0 (keep = 'in') or > 0 ('out').
+function clipHalf(poly: Pt[], m: Pt, n: Pt, keep: 'in' | 'out'): Pt[] {
+  const side = (q: Pt) => ((q.x - m.x) * n.x + (q.y - m.y) * n.y) * (keep === 'in' ? -1 : 1)
+  const out: Pt[] = []
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length]
+    const sa = side(a), sb = side(b)
+    if (sa >= 0) out.push(a)
+    if ((sa >= 0) !== (sb >= 0)) {
+      const t = sa / (sa - sb)
+      out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t })
+    }
+  }
+  return out
+}
+const poly = (pts: Pt[]) => pts.length ? `polygon(${pts.map(p => `${p.x.toFixed(1)}px ${p.y.toFixed(1)}px`).join(',')})` : 'polygon(0 0)'
+const ease = (t: number) => 0.5 - Math.cos(Math.PI * t) / 2 // soft in, soft out
+
+/**
+ * Photo book. The top-right corner of the page curls down and across to the
+ * left, following the finger, with the turned-back part shaded so the fold
+ * reads as a rounded bend rather than a hard edge.
+ */
 export function GalleryGrid({ photos, coupleNames, allowSave }: { photos: GalleryPhoto[]; coupleNames: string; allowSave: boolean }) {
   const [idx, setIdx] = useState(0)
-  const [flip, setFlip] = useState<'next' | 'prev' | null>(null)
+  const [turn, setTurn] = useState<{ dir: 'next' | 'prev'; t: number } | null>(null)
   const [open, setOpen] = useState<number | null>(null)
-  const [touchX, setTouchX] = useState<number | null>(null)
+  const [size, setSize] = useState({ w: 0, h: 0 })
+  const boxRef = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ x: number; y: number; dir: 'next' | 'prev'; moved: boolean } | null>(null)
+  const anim = useRef<number | null>(null)
   const n = photos.length
 
-  // Warm the cache for the neighbouring pages so turns never show a blank.
+  useEffect(() => {
+    const el = boxRef.current
+    if (!el) return
+    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [n])
+
   useEffect(() => {
     for (const k of [idx - 1, idx + 1, idx + 2]) {
       const p = photos[k]
@@ -20,112 +54,139 @@ export function GalleryGrid({ photos, coupleNames, allowSave }: { photos: Galler
     }
   }, [idx, photos])
 
-  if (!n) {
-    return <p className="text-center text-sm text-stone-400 py-10">Photos are coming soon.</p>
-  }
+  useEffect(() => () => { if (anim.current) cancelAnimationFrame(anim.current) }, [])
 
+  if (!n) return <p className="text-center text-sm text-stone-400 py-10">Photos are coming soon.</p>
+
+  // t: 0 = page flat on the right, 1 = fully turned over to the left.
+  function animateTo(dir: 'next' | 'prev', from: number, to: number) {
+    if (anim.current) cancelAnimationFrame(anim.current)
+    const dur = 250 + 650 * Math.abs(to - from)
+    const start = performance.now()
+    const step = (now: number) => {
+      const k = Math.min(1, (now - start) / dur)
+      const t = from + (to - from) * ease(k)
+      if (k < 1) { setTurn({ dir, t }); anim.current = requestAnimationFrame(step); return }
+      anim.current = null
+      setTurn(null)
+      if (dir === 'next' && to === 1) setIdx(i => i + 1)
+      if (dir === 'prev' && to === 0) setIdx(i => i - 1)
+    }
+    if (dir === 'prev' && to === 0 && from === 1) setTurn({ dir, t: 1 })
+    anim.current = requestAnimationFrame(step)
+  }
   const go = (dir: 'next' | 'prev') => {
-    if (flip) return
-    if (dir === 'next' && idx >= n - 1) return
-    if (dir === 'prev' && idx <= 0) return
-    setFlip(dir)
-  }
-  const done = () => {
-    setIdx(i => (flip === 'next' ? i + 1 : i - 1))
-    setFlip(null)
+    if (turn || anim.current) return
+    if (dir === 'next' && idx < n - 1) animateTo('next', 0, 1)
+    if (dir === 'prev' && idx > 0) animateTo('prev', 1, 0)
   }
 
-  const under = flip === 'next' ? idx + 1 : idx
-  const turning = flip === 'next' ? idx : flip === 'prev' ? idx - 1 : null
+  const { w: W, h: H } = size
+  // Geometry of the curl for progress t.
+  let front: string | null = null, flap: string | null = null, flapTf = '', flapBg = '', frontShade = ''
+  let turningPhoto: GalleryPhoto | undefined, underPhoto: GalleryPhoto | undefined = photos[idx]
+  if (turn && W && H) {
+    const t = Math.min(0.999, Math.max(0.001, turn.t))
+    turningPhoto = turn.dir === 'next' ? photos[idx] : photos[idx - 1]
+    underPhoto = turn.dir === 'next' ? photos[idx + 1] : photos[idx]
+    const O = { x: W, y: 0 }
+    // The corner travels left and dips down in a soft arc.
+    const P = { x: W - 2 * W * t, y: H * 0.4 * Math.sin(Math.PI * Math.min(1, t * 1.05)) }
+    const M = { x: (O.x + P.x) / 2, y: (O.y + P.y) / 2 }
+    const len = Math.hypot(O.x - P.x, O.y - P.y) || 1
+    const nv = { x: (O.x - P.x) / len, y: (O.y - P.y) / len }
+    const rect = [{ x: 0, y: 0 }, { x: W, y: 0 }, { x: W, y: H }, { x: 0, y: H }]
+    front = poly(clipHalf(rect, M, nv, 'in'))
+    flap = poly(clipHalf(rect, M, nv, 'out'))
+    const md = 2 * (M.x * nv.x + M.y * nv.y)
+    flapTf = `matrix(${1 - 2 * nv.x * nv.x},${-2 * nv.x * nv.y},${-2 * nv.x * nv.y},${1 - 2 * nv.y * nv.y},${md * nv.x},${md * nv.y})`
+    // Gradient positions along the normal, in px from the gradient start.
+    const ang = (Math.atan2(nv.x, -nv.y) * 180) / Math.PI
+    const L = Math.abs(W * nv.x) + Math.abs(H * nv.y)
+    const s0 = (M.x - W / 2) * nv.x + (M.y - H / 2) * nv.y + L / 2
+    flapBg = `linear-gradient(${ang}deg, transparent ${s0 - 2}px, rgba(90,70,50,.45) ${s0}px, rgba(255,255,255,.55) ${s0 + 18}px, rgba(255,255,255,.15) ${s0 + 55}px, rgba(120,100,80,.18) ${s0 + 140}px, rgba(120,100,80,.08) 100%)`
+    frontShade = `linear-gradient(${ang}deg, transparent ${s0 - 70}px, rgba(0,0,0,.18) ${s0 - 4}px, transparent ${s0}px)`
+  }
 
   return (
     <>
-      <style>{`
-        /* Page turn on a tilted axis, lifting from the bottom-right corner
-           first, with a slight skew at mid-turn so it reads as a fold. */
-        @keyframes nemi-flip-next {
-          0%   { transform: rotate3d(-0.35, 1, 0, 0deg) skewY(0deg) }
-          35%  { transform: rotate3d(-0.35, 1, 0, -55deg) skewY(-6deg) }
-          65%  { transform: rotate3d(-0.35, 1, 0, -125deg) skewY(-4deg) }
-          100% { transform: rotate3d(-0.35, 1, 0, -180deg) skewY(0deg) }
-        }
-        @keyframes nemi-flip-prev {
-          0%   { transform: rotate3d(-0.35, 1, 0, -180deg) skewY(0deg) }
-          35%  { transform: rotate3d(-0.35, 1, 0, -125deg) skewY(-4deg) }
-          65%  { transform: rotate3d(-0.35, 1, 0, -55deg) skewY(-6deg) }
-          100% { transform: rotate3d(-0.35, 1, 0, 0deg) skewY(0deg) }
-        }
-        /* fold highlight sweeping across the turning page */
-        @keyframes nemi-fold {
-          0%   { opacity: 0; background-position: 120% 120% }
-          40%  { opacity: 1 }
-          100% { opacity: 0; background-position: -20% -20% }
-        }
-        @keyframes nemi-shade { 0% { opacity: 0 } 50% { opacity: .35 } 100% { opacity: 0 } }
-      `}</style>
-      <div
-        className="relative mx-auto w-full max-w-md select-none"
-        style={{ perspective: '1800px' }}
-        onTouchStart={e => setTouchX(e.touches[0].clientX)}
-        onTouchEnd={e => {
-          if (touchX === null) return
-          const dx = e.changedTouches[0].clientX - touchX
-          if (dx < -40) go('next')
-          else if (dx > 40) go('prev')
-          setTouchX(null)
-        }}
-      >
-        <div className="relative aspect-[4/5] w-full">
-          {/* spine shadow */}
+      <div className="relative mx-auto w-full max-w-md select-none">
+        <div
+          ref={boxRef}
+          className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl"
+          style={{ touchAction: 'pan-y' }}
+          onPointerDown={e => {
+            if (anim.current) return
+            const r = e.currentTarget.getBoundingClientRect()
+            const right = e.clientX - r.left > r.width / 2
+            const dir = right ? 'next' : 'prev'
+            drag.current = { x: e.clientX, y: e.clientY, dir, moved: false }
+          }}
+          onPointerMove={e => {
+            const d = drag.current
+            if (!d || !W) return
+            const dx = e.clientX - d.x
+            if (!d.moved && Math.abs(dx) < 8) return
+            if (!d.moved) {
+              if (d.dir === 'next' && (dx > 0 || idx >= n - 1)) { drag.current = null; return }
+              if (d.dir === 'prev' && (dx < 0 || idx <= 0)) { drag.current = null; return }
+              d.moved = true
+              e.currentTarget.setPointerCapture(e.pointerId)
+            }
+            const t = d.dir === 'next' ? -dx / (1.4 * W) : 1 - dx / (1.4 * W)
+            setTurn({ dir: d.dir, t: Math.min(1, Math.max(0, t)) })
+          }}
+          onPointerUp={() => {
+            const d = drag.current
+            drag.current = null
+            if (!d) return
+            if (!d.moved) {
+              // A tap: open the full-screen viewer.
+              setOpen(idx)
+              return
+            }
+            const t = turn?.t ?? 0
+            if (d.dir === 'next') animateTo('next', t, t > 0.3 ? 1 : 0)
+            else animateTo('prev', t, t < 0.7 ? 0 : 1)
+          }}
+          onPointerCancel={() => {
+            const d = drag.current
+            drag.current = null
+            if (d?.moved && turn) animateTo(d.dir, turn.t, d.dir === 'next' ? 0 : 1)
+          }}
+        >
           <div className="pointer-events-none absolute inset-y-0 left-0 z-30 w-4 rounded-l-2xl bg-gradient-to-r from-black/20 to-transparent" />
-          <Page photo={photos[under]} onOpen={() => !flip && setOpen(under)} />
-          {flip && (
-            <div className="pointer-events-none absolute inset-0 z-10 rounded-2xl bg-black" style={{ animation: 'nemi-shade 700ms ease-in-out' }} />
-          )}
-          {turning !== null && (
-            <div
-              className="absolute inset-0 z-20"
-              style={{
-                transformOrigin: 'left top',
-                transformStyle: 'preserve-3d',
-                animation: `${flip === 'next' ? 'nemi-flip-next' : 'nemi-flip-prev'} 800ms cubic-bezier(.45,.05,.25,1) forwards`,
-              }}
-              onAnimationEnd={done}
-            >
-              <div className="absolute inset-0" style={{ backfaceVisibility: 'hidden' }}>
-                <Page photo={photos[turning]} />
+          <Page photo={underPhoto} expand={!turn} />
+          {turn && front && (
+            <>
+              <div className="absolute inset-0 z-10" style={{ clipPath: front }}>
+                <Page photo={turningPhoto} />
+                <div className="pointer-events-none absolute inset-0" style={{ backgroundImage: frontShade }} />
+              </div>
+              <div className="pointer-events-none absolute inset-0 z-20" style={{ filter: 'drop-shadow(-4px 6px 10px rgba(0,0,0,.28))' }}>
                 <div
-                  className="pointer-events-none absolute inset-0 rounded-2xl"
-                  style={{
-                    backgroundImage: 'linear-gradient(135deg, transparent 35%, rgba(255,255,255,.55) 48%, rgba(0,0,0,.28) 56%, transparent 70%)',
-                    backgroundSize: '250% 250%',
-                    animation: 'nemi-fold 800ms ease-in-out forwards',
-                  }}
+                  className="absolute left-0 top-0 rounded-2xl bg-[#efe6d3] dark:bg-stone-700"
+                  style={{ width: W, height: H, clipPath: flap ?? undefined, transform: flapTf, transformOrigin: '0 0', backgroundImage: flapBg }}
                 />
               </div>
-              {/* back of the page */}
-              <div
-                className="absolute inset-0 rounded-2xl bg-[#f6f0e3] shadow-xl dark:bg-stone-800"
-                style={{ transform: 'rotateY(180deg)', backfaceVisibility: 'hidden' }}
-              />
-            </div>
+            </>
           )}
         </div>
 
         <button type="button" onClick={() => go('prev')} disabled={idx === 0}
           aria-label="Previous photo"
-          className="absolute left-2 top-1/2 z-40 -translate-y-1/2 w-9 h-9 rounded-full bg-white/85 text-stone-700 shadow flex items-center justify-center disabled:opacity-0 transition-opacity">
+          className="absolute left-2 top-[45%] z-40 -translate-y-1/2 w-9 h-9 rounded-full bg-white/85 text-stone-700 shadow flex items-center justify-center disabled:opacity-0 transition-opacity">
           <ChevronLeft size={18} />
         </button>
         <button type="button" onClick={() => go('next')} disabled={idx === n - 1}
           aria-label="Next photo"
-          className="absolute right-2 top-1/2 z-40 -translate-y-1/2 w-9 h-9 rounded-full bg-white/85 text-stone-700 shadow flex items-center justify-center disabled:opacity-0 transition-opacity">
+          className="absolute right-2 top-[45%] z-40 -translate-y-1/2 w-9 h-9 rounded-full bg-white/85 text-stone-700 shadow flex items-center justify-center disabled:opacity-0 transition-opacity">
           <ChevronRight size={18} />
         </button>
 
         <div className="mt-3 flex items-center justify-between text-xs text-stone-400">
-          <span className="truncate pr-3">{photos[flip === 'next' ? idx + 1 : flip === 'prev' ? idx - 1 : idx]?.caption ?? ''}</span>
-          <span className="shrink-0 tabular-nums">{(flip === 'next' ? idx + 2 : flip === 'prev' ? idx : idx + 1)} / {n}</span>
+          <span className="truncate pr-3">{photos[idx]?.caption ?? ''}</span>
+          <span className="shrink-0 tabular-nums">{idx + 1} / {n}</span>
         </div>
       </div>
       {open !== null && (
@@ -135,24 +196,18 @@ export function GalleryGrid({ photos, coupleNames, allowSave }: { photos: Galler
   )
 }
 
-function Page({ photo, onOpen }: { photo?: GalleryPhoto; onOpen?: () => void }) {
+function Page({ photo, expand }: { photo?: GalleryPhoto; expand?: boolean }) {
   if (!photo) return null
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      tabIndex={onOpen ? 0 : -1}
-      aria-label={photo.caption ?? 'Open photo'}
-      className="absolute inset-0 overflow-hidden rounded-2xl bg-[#f6f0e3] p-2 shadow-lg dark:bg-stone-800"
-    >
+    <div className="absolute inset-0 overflow-hidden rounded-2xl bg-[#f6f0e3] p-2 shadow-lg dark:bg-stone-800">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={photo.thumb_url ?? photo.image_url} alt={photo.caption ?? ''} className="h-full w-full rounded-xl object-contain" draggable={false} />
-      {onOpen && (
-        <span className="absolute bottom-3 right-3 w-8 h-8 rounded-full bg-white/90 text-stone-700 flex items-center justify-center shadow-sm">
+      {expand && (
+        <span className="pointer-events-none absolute bottom-3 right-3 w-8 h-8 rounded-full bg-white/90 text-stone-700 flex items-center justify-center shadow-sm">
           <Expand size={14} />
         </span>
       )}
-    </button>
+    </div>
   )
 }
 
