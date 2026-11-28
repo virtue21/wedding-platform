@@ -52,7 +52,7 @@ export default async function TablesPage() {
 
   return (
     <div>
-      <div className="flex items-start justify-between mb-6">
+      <div className="flex flex-wrap items-start justify-between gap-3 mb-6">
         <div>
           <h1 className="font-serif text-3xl font-bold text-stone-800 mb-1">Seating Plan</h1>
           <p className="text-stone-400 text-sm">

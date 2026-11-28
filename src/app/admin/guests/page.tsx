@@ -119,7 +119,7 @@ export default async function GuestsPage() {
       <OnboardingChecklist steps={checklistSteps} slug={wedding.slug} />
 
       {/* Header */}
-      <div className="flex items-start justify-between mb-8 gap-4">
+      <div className="flex flex-wrap items-start justify-between mb-6 sm:mb-8 gap-3">
         <div>
           <h1 className="font-serif text-3xl font-bold text-stone-800 mb-1">Guest List</h1>
           <p className="text-stone-400 text-sm">
@@ -128,7 +128,7 @@ export default async function GuestsPage() {
               : `${total} ${total === 1 ? 'guest' : 'guests'} · click any row to view details`}
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           <a
             href="/admin/guests/export"
             className="flex items-center gap-2 px-4 py-2.5 text-sm border border-rose-100 text-stone-600 hover:border-rose-200 rounded-xl bg-white transition-colors"
