@@ -13,14 +13,18 @@ function requestOrigin(): string | null {
   return `${proto}://${host}`
 }
 import { cookies } from 'next/headers'
-import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import type { WeddingRow, GuestRow } from '@/lib/supabase/database.types'
 import { sendInvitationEmail } from '@/lib/email/sendInvitation'
 import { isSubscriptionActive } from '@/lib/subscription'
 import { getCoupleNames } from '@/lib/coupleNames'
 
 export async function submitRsvp(slug: string, formData: FormData) {
-  const supabase = createClient()
+  // Guests aren't signed in and RLS (rightly) won't let the public read the
+  // guests table, which also blocks insert…returning and the duplicate checks.
+  // So this action uses the service role; every query below is scoped to the
+  // one wedding looked up by slug.
+  const supabase = createAdminClient()
 
   const { data: wedding } = await supabase
     .from('weddings')
