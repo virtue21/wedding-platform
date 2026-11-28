@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { myWeddingId } from '@/lib/myWedding'
 import type { Database } from '@/lib/supabase/database.types'
 
 type WeddingRow = Database['public']['Tables']['weddings']['Row']
@@ -109,8 +110,10 @@ export async function removePaymentMethod(id: string) {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return
+  const wid = await myWeddingId(supabase)
+  if (!wid) return
 
-  await supabase.from('wedding_payment_methods').delete().eq('id', id)
+  await supabase.from('wedding_payment_methods').delete().eq('id', id).eq('wedding_id', wid)
   revalidatePath('/setup')
 }
 

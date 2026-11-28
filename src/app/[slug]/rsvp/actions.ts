@@ -64,7 +64,7 @@ export async function submitRsvp(slug: string, formData: FormData) {
     .single() as { data: Pick<GuestRow, 'id'> | null }
 
   if (dupPhone) {
-    redirect(`/${slug}/rsvp?error=${encodeURIComponent('This phone number has already been used to RSVP. If you think this is a mistake, contact the couple.')}`)
+    redirect(`/${slug}/rsvp?error=${encodeURIComponent('We couldn’t take this RSVP. If you’ve already responded, there’s nothing more to do — otherwise please contact the couple.')}`)
   }
 
   // ── Duplicate email check (only if email provided) ─────────────
@@ -78,7 +78,7 @@ export async function submitRsvp(slug: string, formData: FormData) {
       .single() as { data: Pick<GuestRow, 'id'> | null }
 
     if (dupEmail) {
-      redirect(`/${slug}/rsvp?error=${encodeURIComponent('This email address has already been used to RSVP. If you think this is a mistake, contact the couple.')}`)
+      redirect(`/${slug}/rsvp?error=${encodeURIComponent('We couldn’t take this RSVP. If you’ve already responded, there’s nothing more to do — otherwise please contact the couple.')}`)
     }
   }
 
