@@ -143,7 +143,7 @@ export default function AdminSidebar({ coupleNames, guestSlug, counts }: Props) 
       <div className="md:hidden fixed inset-0 z-40 bg-black/30" onClick={() => setMobileOpen(false)} aria-hidden />
     )}
     <aside className={`shrink-0 border-r border-rose-100 bg-white flex flex-col h-[100dvh] md:h-screen
-      fixed inset-y-0 left-0 z-50 w-72 transition-transform duration-200 ${mobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'}
+      fixed inset-y-0 left-0 z-50 w-[min(15rem,72vw)] transition-transform duration-200 ${mobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'}
       md:sticky md:top-0 md:z-auto md:translate-x-0 md:shadow-none md:transition-[width] ${c ? 'md:w-[72px]' : 'md:w-64'}`}>
       <div className={`px-4 py-5 flex items-center gap-2.5 border-b border-rose-50 ${c ? 'justify-center px-2' : ''}`}
         style={mobileOpen ? { paddingTop: 'calc(24px + env(safe-area-inset-top))', paddingBottom: 20 } : undefined}>

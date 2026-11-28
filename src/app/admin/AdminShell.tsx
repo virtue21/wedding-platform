@@ -48,7 +48,7 @@ export default async function AdminShell({ children }: { children: React.ReactNo
         guestSlug={wedding?.slug ?? null}
         counts={counts}
       />
-      <main className="flex-1 min-w-0 px-4 py-5 sm:px-6 md:px-8 md:py-8">{children}</main>
+      <main className="flex-1 min-w-0 overflow-x-clip [overflow-wrap:anywhere] px-4 py-5 sm:px-6 md:px-8 md:py-8">{children}</main>
     </div>
   )
 }

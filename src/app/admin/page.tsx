@@ -132,7 +132,7 @@ export default async function AdminOverviewPage() {
         />
       </div>
 
-      <div className="grid md:grid-cols-2 gap-4 items-stretch">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch [&>*]:min-w-0">
         <div className="flex flex-col bg-white rounded-2xl border border-rose-50 shadow-sm p-6 h-full">
           <div className="flex items-center justify-between mb-6">
             <h2 className="font-serif text-xl text-stone-800">RSVP progress</h2>
@@ -178,7 +178,7 @@ export default async function AdminOverviewPage() {
             <div className="space-y-3.5">
               {activity.map(e => (
                 <div key={e.key} className="flex items-baseline justify-between gap-3 text-sm border-b border-stone-50 last:border-0 pb-3.5 last:pb-0">
-                  <p className="text-stone-700 truncate">{e.text}</p>
+                  <p className="min-w-0 flex-1 text-stone-700 truncate">{e.text}</p>
                   <p className="text-xs text-stone-400 shrink-0">{timeAgo(e.at)}</p>
                 </div>
               ))}
@@ -187,7 +187,7 @@ export default async function AdminOverviewPage() {
         </div>
       </div>
 
-      <div className="grid md:grid-cols-2 gap-4 items-stretch">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch [&>*]:min-w-0">
         <Link href="/admin/registry" className="flex flex-col bg-white rounded-2xl border border-rose-50 shadow-sm p-6 hover:border-rose-200 transition-colors h-full">
           <div className="flex items-center justify-between mb-3">
             <h2 className="font-serif text-xl text-stone-800">Registry</h2>
