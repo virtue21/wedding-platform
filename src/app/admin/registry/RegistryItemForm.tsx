@@ -112,11 +112,11 @@ export default function RegistryItemForm({ item, nextSortOrder, onClose, availab
 
           <div>
             <label className="block text-xs font-medium text-stone-400 uppercase tracking-wide mb-1.5">Item name *</label>
-            <input name="name" type="text" required defaultValue={item?.name} placeholder="Samsung 500L Refrigerator" className="input" />
+            <input maxLength={120} name="name" type="text" required defaultValue={item?.name} placeholder="Samsung 500L Refrigerator" className="input" />
           </div>
           <div>
             <label className="block text-xs font-medium text-stone-400 uppercase tracking-wide mb-1.5">Description</label>
-            <textarea name="description" rows={2} defaultValue={item?.description ?? ''} placeholder="Specs, color, model…" className="input resize-none" />
+            <textarea maxLength={1000} name="description" rows={2} defaultValue={item?.description ?? ''} placeholder="Specs, color, model…" className="input resize-none" />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
@@ -141,7 +141,7 @@ export default function RegistryItemForm({ item, nextSortOrder, onClose, availab
           </div>
           <div>
             <label className="block text-xs font-medium text-stone-400 uppercase tracking-wide mb-1.5">Checkout link</label>
-            <input name="checkout_link" type="url" defaultValue={item?.checkout_link ?? ''} placeholder="https://jumia.com/…" className="input" />
+            <input maxLength={500} name="checkout_link" type="url" defaultValue={item?.checkout_link ?? ''} placeholder="https://jumia.com/…" className="input" />
           </div>
 
           <div className="flex gap-3 pt-2">

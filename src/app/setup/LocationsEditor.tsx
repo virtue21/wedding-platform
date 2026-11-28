@@ -69,7 +69,7 @@ function AddressField({ value, state, onChange }: {
 
   return (
     <div ref={wrapRef} className="relative">
-      <input
+      <input maxLength={300}
         type="text"
         value={value}
         onChange={e => type(e.target.value)}
@@ -152,7 +152,7 @@ export default function LocationsEditor({ initial }: { initial: WeddingLocation[
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className={label}>What is it?</label>
-              <input
+              <input maxLength={60}
                 list="location-labels"
                 value={loc.label}
                 onChange={e => update(i, { label: e.target.value })}
@@ -162,7 +162,7 @@ export default function LocationsEditor({ initial }: { initial: WeddingLocation[
             </div>
             <div>
               <label className={label}>Time</label>
-              <input
+              <input maxLength={60}
                 value={loc.time_label ?? ''}
                 onChange={e => update(i, { time_label: e.target.value })}
                 placeholder="10:00 am"
@@ -174,7 +174,7 @@ export default function LocationsEditor({ initial }: { initial: WeddingLocation[
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
             <div>
               <label className={label}>Venue name</label>
-              <input
+              <input maxLength={150}
                 value={loc.venue_name ?? ''}
                 onChange={e => update(i, { venue_name: e.target.value })}
                 placeholder="First African Church Mission"
@@ -208,7 +208,7 @@ export default function LocationsEditor({ initial }: { initial: WeddingLocation[
             </div>
             <div>
               <label className={label}>Country</label>
-              <input value="Nigeria" readOnly className="input bg-stone-50 text-stone-400" />
+              <input maxLength={300} value="Nigeria" readOnly className="input bg-stone-50 text-stone-400" />
             </div>
           </div>
         </div>

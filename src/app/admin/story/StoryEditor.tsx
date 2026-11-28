@@ -56,11 +56,11 @@ export default function StoryEditor({ initial }: { initial: Initial }) {
     <div className="space-y-4">
       <div>
         <label className="block text-sm font-medium text-stone-700 mb-1.5">Title</label>
-        <input className="input" value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. It started at a friend's birthday" />
+        <input maxLength={120} className="input" value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. It started at a friend's birthday" />
       </div>
       <div>
         <label className="block text-sm font-medium text-stone-700 mb-1.5">Your story</label>
-        <textarea
+        <textarea maxLength={20000}
           className="input min-h-[220px] leading-relaxed"
           value={text}
           onChange={e => setText(e.target.value)}

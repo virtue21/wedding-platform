@@ -112,13 +112,13 @@ export default async function SetupPage({
                 <label className="block text-xs font-medium text-stone-400 uppercase tracking-wide mb-1.5">
                   Bride&apos;s name <span className="text-rose-400">*</span>
                 </label>
-                <input name="bride_name" type="text" required defaultValue={profile?.bride_name ?? ''} className="input" />
+                <input maxLength={60} name="bride_name" type="text" required defaultValue={profile?.bride_name ?? ''} className="input" />
               </div>
               <div>
                 <label className="block text-xs font-medium text-stone-400 uppercase tracking-wide mb-1.5">
                   Groom&apos;s name <span className="text-rose-400">*</span>
                 </label>
-                <input name="groom_name" type="text" required defaultValue={profile?.groom_name ?? ''} className="input" />
+                <input maxLength={60} name="groom_name" type="text" required defaultValue={profile?.groom_name ?? ''} className="input" />
               </div>
             </div>
 
@@ -147,7 +147,7 @@ export default async function SetupPage({
               <label className="block text-xs font-medium text-stone-400 uppercase tracking-wide mb-1.5">
                 Dress code
               </label>
-              <input name="dress_code" type="text" defaultValue={wedding?.dress_code ?? ''} placeholder="Garden formal · blush and cream" className="input" />
+              <input maxLength={200} name="dress_code" type="text" defaultValue={wedding?.dress_code ?? ''} placeholder="Garden formal · blush and cream" className="input" />
             </div>
 
             <p className="text-xs text-stone-400">
@@ -162,7 +162,7 @@ export default async function SetupPage({
                 <label className="block text-xs font-medium text-stone-400 uppercase tracking-wide mb-1.5">
                   Bride&apos;s Instagram
                 </label>
-                <input
+                <input maxLength={30}
                   name="bride_instagram"
                   type="text"
                   defaultValue={wedding?.bride_instagram ?? ''}
@@ -174,7 +174,7 @@ export default async function SetupPage({
                 <label className="block text-xs font-medium text-stone-400 uppercase tracking-wide mb-1.5">
                   Groom&apos;s Instagram
                 </label>
-                <input
+                <input maxLength={30}
                   name="groom_instagram"
                   type="text"
                   defaultValue={wedding?.groom_instagram ?? ''}
