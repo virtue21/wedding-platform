@@ -1,39 +1,47 @@
 'use client'
 
 import { useState } from 'react'
-import { Check } from 'lucide-react'
+import { Check, Link2, Share2 } from 'lucide-react'
 
+// Compact invite-link control that sits beside the page title. On phones it
+// opens the share sheet (WhatsApp, etc.); elsewhere it copies the link.
 export default function ShareInviteButton({ url }: { url: string }) {
   const [copied, setCopied] = useState(false)
 
-  async function handleClick() {
-    await navigator.clipboard.writeText(url)
+  async function copy() {
+    try { await navigator.clipboard.writeText(url) } catch { return }
     setCopied(true)
     setTimeout(() => setCopied(false), 2500)
   }
 
+  async function share() {
+    const touch = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
+    if (touch && navigator.share) {
+      try { await navigator.share({ title: 'Our wedding', text: 'You’re invited! RSVP here:', url }); return } catch { /* cancelled */ return }
+    }
+    copy()
+  }
+
   return (
-    <div className="relative">
+    <div className="flex items-center gap-1.5 shrink-0">
       <button
         type="button"
-        onClick={handleClick}
-        className="px-4 py-2.5 bg-rose-500 hover:bg-rose-600 text-white text-sm font-medium rounded-xl transition-colors"
+        onClick={copy}
+        aria-label="Copy invite link"
+        className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-rose-100 bg-white text-stone-600 hover:border-rose-200 text-xs sm:text-sm font-medium transition-colors"
       >
-        Share your invite link
+        {copied ? <Check size={14} className="text-emerald-500" /> : <Link2 size={14} />}
+        {copied ? 'Copied' : 'Copy link'}
       </button>
-
-      <div
-        role="status"
-        className="fixed left-1/2 -translate-x-1/2 flex items-center gap-2 px-4 py-2.5 bg-stone-800 text-white text-sm rounded-xl shadow-lg transition-all"
-        style={{
-          bottom: copied ? 24 : -60,
-          opacity: copied ? 1 : 0,
-          pointerEvents: 'none',
-        }}
+      <button
+        type="button"
+        onClick={share}
+        aria-label="Share invite link"
+        className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rose-500 hover:bg-rose-600 text-white text-xs sm:text-sm font-medium transition-colors"
       >
-        <Check size={15} className="text-emerald-400" />
-        Invite link copied
-      </div>
+        <Share2 size={14} />
+        Share
+      </button>
     </div>
   )
 }

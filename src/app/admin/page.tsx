@@ -92,15 +92,15 @@ export default async function AdminOverviewPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="font-serif text-3xl font-bold text-stone-800 mb-1">Overview</h1>
-          <p className="text-stone-400 text-sm">
-            {daysToGo !== null ? `${daysToGo} ${daysToGo === 1 ? 'day' : 'days'} to go` : 'Set your wedding date in Setup'}
-            {wedding.rsvp_deadline && ` · replies close ${new Date(wedding.rsvp_deadline).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`}
-          </p>
+      <div>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="font-serif text-3xl font-bold text-stone-800">Overview</h1>
+          {inviteUrl && <ShareInviteButton url={inviteUrl} />}
         </div>
-        {inviteUrl && <ShareInviteButton url={inviteUrl} />}
+        <p className="text-stone-400 text-sm mt-1">
+          {daysToGo !== null ? `${daysToGo} ${daysToGo === 1 ? 'day' : 'days'} to go` : 'Set your wedding date in Setup'}
+          {wedding.rsvp_deadline && ` · replies close ${new Date(wedding.rsvp_deadline).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`}
+        </p>
       </div>
 
       <div className={`grid gap-2.5 sm:gap-3 ${awaiting !== null ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-2 sm:grid-cols-3'}`}>
