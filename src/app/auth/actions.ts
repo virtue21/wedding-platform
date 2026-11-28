@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
-import { SUPERADMIN_COOKIE, SUPERADMIN_COOKIE_MAX_AGE, getSessionSecret } from '@/lib/superadmin-session'
+import { SUPERADMIN_COOKIE, SUPERADMIN_COOKIE_MAX_AGE, createSessionToken } from '@/lib/superadmin-session'
 
 export async function signUp(formData: FormData) {
   const supabase = createClient()
@@ -54,7 +54,7 @@ export async function login(formData: FormData) {
     email === process.env.SUPERADMIN_EMAIL &&
     password === process.env.SUPERADMIN_PASSWORD
   ) {
-    cookies().set(SUPERADMIN_COOKIE, getSessionSecret(), {
+    cookies().set(SUPERADMIN_COOKIE, await createSessionToken(), {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',

@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import RegistryTabs from './RegistryTabs'
 import RegistryViewTracker from './RegistryViewTracker'
 import type { WeddingRow, RegistryItem, Guest, WeddingPaymentMethod } from '@/lib/supabase/database.types'
@@ -33,32 +34,15 @@ export default async function RegistryPage({
     .eq('wedding_id', wedding.id)
     .order('sort_order') as { data: RegistryItem[] | null }
 
-  // Fetch payment methods; fall back to legacy weddings fields if none configured yet
-  const { data: rawMethods } = await supabase
+  // Payment details are not publicly readable (RLS is couple-only), so the
+  // server fetches them for this one wedding with the service role.
+  const { data: rawMethods } = await createAdminClient()
     .from('wedding_payment_methods')
     .select('*')
     .eq('wedding_id', wedding.id)
     .order('created_at') as { data: WeddingPaymentMethod[] | null }
 
-  let paymentMethods: WeddingPaymentMethod[] = rawMethods ?? []
-
-  // Legacy fallback: wedding table still has bank/crypto fields
-  if (paymentMethods.length === 0 && (wedding.bank_name || wedding.crypto_address)) {
-    const isCrypto = ['USDT','USDC'].includes(wedding.currency ?? '')
-    paymentMethods = [{
-      id: 'legacy',
-      wedding_id: wedding.id,
-      currency: wedding.currency ?? 'NGN',
-      bank_name: isCrypto ? null : wedding.bank_name,
-      bank_code: isCrypto ? null : (wedding.bank_code ?? null),
-      account_number: isCrypto ? null : wedding.account_number,
-      account_name: isCrypto ? null : wedding.account_name,
-      crypto_chain: isCrypto ? wedding.crypto_chain : null,
-      crypto_address: isCrypto ? wedding.crypto_address : null,
-      sort_order: 0,
-      created_at: '',
-    }]
-  }
+  const paymentMethods: WeddingPaymentMethod[] = rawMethods ?? []
 
   let sessionGuest: Pick<Guest, 'id' | 'full_name' | 'phone'> | null = null
   if (searchParams.guest_id) {

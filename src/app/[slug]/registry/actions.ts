@@ -55,12 +55,14 @@ export async function submitReceipt(formData: FormData): Promise<ReceiptResult> 
   if (!file || file.size === 0) return { ok: false, error: 'Please attach your receipt screenshot.' }
   if (file.size > 5 * 1024 * 1024) return { ok: false, error: 'File must be under 5 MB.' }
 
-  const ext = file.name.split('.').pop() ?? 'jpg'
+  const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'image/heif': 'heif', 'application/pdf': 'pdf' }
+  const ext = EXT[file.type]
+  if (!ext) return { ok: false, error: 'Please upload a photo (JPG, PNG, WEBP) or PDF of your receipt.' }
   const path = `${wedding_id}/${Date.now()}.${ext}`
 
   const { error: uploadErr } = await supabase.storage
     .from('cash-receipts')
-    .upload(path, file, { upsert: false })
+    .upload(path, file, { upsert: false, contentType: file.type })
 
   if (uploadErr) return { ok: false, error: 'Upload failed. Please try again.' }
 

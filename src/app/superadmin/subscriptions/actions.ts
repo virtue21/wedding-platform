@@ -12,14 +12,14 @@ function serviceClient() {
   )
 }
 
-function assertSuperadmin() {
+async function assertSuperadmin() {
   const cookieStore = cookies()
   const session = cookieStore.get(SUPERADMIN_COOKIE)
-  if (!isValidSession(session?.value)) throw new Error('Unauthorized')
+  if (!(await isValidSession(session?.value))) throw new Error('Unauthorized')
 }
 
 export async function pauseSubscription(subId: string) {
-  assertSuperadmin()
+  await assertSuperadmin()
   const sb = serviceClient()
   const { data } = await sb.from('wedding_subscriptions').update({ status: 'paused' }).eq('id', subId).select('wedding_id').single()
   if (data) await sb.from('weddings').update({ rsvp_enabled: false }).eq('id', data.wedding_id)
@@ -27,7 +27,7 @@ export async function pauseSubscription(subId: string) {
 }
 
 export async function resumeSubscription(subId: string) {
-  assertSuperadmin()
+  await assertSuperadmin()
   const sb = serviceClient()
   const { data } = await sb.from('wedding_subscriptions').update({ status: 'active' }).eq('id', subId).select('wedding_id').single()
   if (data) await sb.from('weddings').update({ rsvp_enabled: true }).eq('id', data.wedding_id)
@@ -35,7 +35,7 @@ export async function resumeSubscription(subId: string) {
 }
 
 export async function cancelSubscription(subId: string) {
-  assertSuperadmin()
+  await assertSuperadmin()
   const sb = serviceClient()
   const { data } = await sb.from('wedding_subscriptions').update({ status: 'cancelled' }).eq('id', subId).select('wedding_id').single()
   if (data) await sb.from('weddings').update({ rsvp_enabled: false }).eq('id', data.wedding_id)
@@ -48,7 +48,7 @@ export async function cancelSubscription(subId: string) {
 // got written to wedding_subscriptions — e.g. the RLS bug where the
 // activation write silently failed and nothing downstream noticed.
 export async function reconcilePayment(reference: string) {
-  assertSuperadmin()
+  await assertSuperadmin()
   const trimmed = reference.trim()
   if (!trimmed) return { error: 'Enter a Paystack reference.' }
 

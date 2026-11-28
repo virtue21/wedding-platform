@@ -26,13 +26,6 @@ export async function saveWeddingSetup(formData: FormData) {
   const groom_instagram = igHandle(formData.get('groom_instagram') as string)
   const dress_code = ((formData.get('dress_code') as string) || '').trim() || null
   const rsvp_deadline = ((formData.get('rsvp_deadline') as string) || '').trim() || null
-  const bank_name = (formData.get('bank_name') as string) || null
-  const bank_code = (formData.get('bank_code') as string) || null
-  const account_number = (formData.get('account_number') as string) || null
-  const account_name = (formData.get('account_name') as string) || null
-  const currency = (formData.get('currency') as WeddingRow['currency']) || 'NGN'
-  const crypto_chain = (formData.get('crypto_chain') as string) || null
-  const crypto_address = (formData.get('crypto_address') as string) || null
   const bride_name = formData.get('bride_name') as string
   const groom_name = formData.get('groom_name') as string
 
@@ -49,7 +42,7 @@ export async function saveWeddingSetup(formData: FormData) {
 
   // Venue/time fields are owned by the Locations editor (saveLocations),
   // which mirrors the first location back onto these columns.
-  const payload = { slug, wedding_date, bride_instagram, groom_instagram, dress_code, rsvp_deadline, bank_name, bank_code, account_number, account_name, currency, crypto_chain, crypto_address }
+  const payload = { slug, wedding_date, bride_instagram, groom_instagram, dress_code, rsvp_deadline }
 
   if (existing) {
     const { error } = await supabase.from('weddings').update(payload).eq('id', existing.id)

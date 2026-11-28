@@ -8,7 +8,7 @@ export async function middleware(request: NextRequest) {
   // Superadmin routes — protected by session cookie, no Supabase involved
   if (pathname.startsWith('/superadmin')) {
     const session = request.cookies.get(SUPERADMIN_COOKIE)
-    if (!isValidSession(session?.value)) {
+    if (!(await isValidSession(session?.value))) {
       return NextResponse.redirect(new URL('/auth/login', request.url))
     }
     return NextResponse.next()
