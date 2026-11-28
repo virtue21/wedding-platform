@@ -149,7 +149,7 @@ export default function LocationsEditor({ initial }: { initial: WeddingLocation[
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className={label}>What is it?</label>
               <input
@@ -171,7 +171,7 @@ export default function LocationsEditor({ initial }: { initial: WeddingLocation[
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4 items-start">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
             <div>
               <label className={label}>Venue name</label>
               <input
@@ -191,7 +191,7 @@ export default function LocationsEditor({ initial }: { initial: WeddingLocation[
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className={label}>State</label>
               <div className="relative">

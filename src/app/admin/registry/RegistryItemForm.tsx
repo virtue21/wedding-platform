@@ -118,7 +118,7 @@ export default function RegistryItemForm({ item, nextSortOrder, onClose, availab
             <label className="block text-xs font-medium text-stone-400 uppercase tracking-wide mb-1.5">Description</label>
             <textarea name="description" rows={2} defaultValue={item?.description ?? ''} placeholder="Specs, color, model…" className="input resize-none" />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-stone-400 uppercase tracking-wide mb-1.5">Currency *</label>
               <select name="currency" defaultValue={item?.currency ?? currencies[0]?.code ?? 'NGN'} className="input">

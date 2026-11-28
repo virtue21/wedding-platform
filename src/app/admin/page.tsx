@@ -108,7 +108,7 @@ export default async function AdminOverviewPage() {
         {inviteUrl && <ShareInviteButton url={inviteUrl} />}
       </div>
 
-      <div className={`grid gap-4 ${awaiting !== null ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-3'}`}>
+      <div className={`grid gap-4 ${awaiting !== null ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-2 sm:grid-cols-3'}`}>
         {target !== null && (
           <StatCard label="Expected" value={target} sub="Your RSVP cap" />
         )}

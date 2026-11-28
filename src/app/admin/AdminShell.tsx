@@ -40,7 +40,7 @@ export default async function AdminShell({ children }: { children: React.ReactNo
   }
 
   return (
-    <div className="min-h-screen bg-[#fdf8f4] flex">
+    <div className="min-h-screen bg-[#fdf8f4] md:flex">
       <AdminIdentify userId={user.id} />
       <AdminSidebar
         coupleNames={coupleNames}
@@ -48,7 +48,7 @@ export default async function AdminShell({ children }: { children: React.ReactNo
         guestSlug={wedding?.slug ?? null}
         counts={counts}
       />
-      <main className="flex-1 min-w-0 px-8 py-8">{children}</main>
+      <main className="flex-1 min-w-0 px-4 py-5 sm:px-6 md:px-8 md:py-8">{children}</main>
     </div>
   )
 }

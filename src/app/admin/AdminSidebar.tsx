@@ -6,7 +6,7 @@ import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import {
   LayoutGrid, Users, Share2, Grid2x2, Gift, MessageSquare,
-  Images, CreditCard, Settings as SettingsIcon, SlidersHorizontal, ChevronLeft, type LucideIcon,
+  Images, CreditCard, Settings as SettingsIcon, SlidersHorizontal, ChevronLeft, Menu, type LucideIcon,
 } from 'lucide-react'
 import { signOut } from '@/app/auth/actions'
 
@@ -93,6 +93,15 @@ type Props = {
 export default function AdminSidebar({ coupleNames, guestSlug, counts }: Props) {
   const pathname = usePathname()
   const [collapsed, setCollapsed] = useState(false)
+  // Phones: the sidebar is a slide-in drawer opened from the top bar.
+  const [mobileOpen, setMobileOpen] = useState(false)
+  useEffect(() => { setMobileOpen(false) }, [pathname])
+  useEffect(() => {
+    if (!mobileOpen) return
+    const o = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = o }
+  }, [mobileOpen])
 
   useEffect(() => {
     setCollapsed(localStorage.getItem(COLLAPSE_KEY) === '1')
@@ -112,33 +121,60 @@ export default function AdminSidebar({ coupleNames, guestSlug, counts }: Props) 
     '/admin/wall': counts.wall,
   }
 
+  // The drawer always shows full labels; collapsing is a desktop-only option.
+  const c = collapsed && !mobileOpen
+  const allNav = [...WEDDING_NAV, ...GUEST_PAGE_NAV, ...ACCOUNT_NAV]
+  const pageLabel = allNav.find(i => i.href === '/admin' ? pathname === '/admin' : pathname.startsWith(i.href))?.label ?? ''
+
   return (
-    <aside className={`relative shrink-0 border-r border-rose-100 bg-white flex flex-col h-screen sticky top-0 transition-[width] duration-200 ${collapsed ? 'w-[72px]' : 'w-64'}`}>
-      <div className={`px-4 py-5 flex items-center gap-2.5 border-b border-rose-50 ${collapsed ? 'justify-center px-2' : ''}`}>
+    <>
+    <header className="md:hidden sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-rose-100 bg-white/95 backdrop-blur px-4 py-3"
+      style={{ paddingTop: 'calc(12px + env(safe-area-inset-top))' }}>
+      <div className="min-w-0">
+        <p className="font-serif text-stone-800 text-lg leading-tight">NemiPlanner</p>
+        <p className="text-xs text-stone-400 leading-tight truncate">{pageLabel}</p>
+      </div>
+      <button type="button" onClick={() => setMobileOpen(true)} aria-label="Open menu"
+        className="shrink-0 w-11 h-11 flex items-center justify-center rounded-xl border border-stone-200 text-stone-700 hover:bg-rose-50">
+        <Menu size={20} />
+      </button>
+    </header>
+    {mobileOpen && (
+      <div className="md:hidden fixed inset-0 z-40 bg-black/30" onClick={() => setMobileOpen(false)} aria-hidden />
+    )}
+    <aside className={`shrink-0 border-r border-rose-100 bg-white flex flex-col h-[100dvh] md:h-screen
+      fixed inset-y-0 left-0 z-50 w-72 transition-transform duration-200 ${mobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'}
+      md:sticky md:top-0 md:z-auto md:translate-x-0 md:shadow-none md:transition-[width] ${c ? 'md:w-[72px]' : 'md:w-64'}`}>
+      <div className={`px-4 py-5 flex items-center gap-2.5 border-b border-rose-50 ${c ? 'justify-center px-2' : ''}`}
+        style={mobileOpen ? { paddingTop: 'calc(24px + env(safe-area-inset-top))', paddingBottom: 20 } : undefined}>
         <Image src="/icon.svg" alt="NemiPlanner" width={32} height={32} className="rounded-lg shrink-0" />
-        {!collapsed && (
+        {!c && (
           <div className="min-w-0">
-            <p className="font-serif text-stone-800 text-base leading-none">NemiPlanner</p>
+            <p className="font-serif text-stone-800 text-base md:text-base leading-none">NemiPlanner</p>
             {coupleNames && (
               <p className="text-[11px] text-stone-400 leading-none mt-1 truncate">{coupleNames}</p>
             )}
           </div>
         )}
+        <button type="button" onClick={() => setMobileOpen(false)} aria-label="Close menu"
+          className="md:hidden ml-auto shrink-0 w-10 h-10 flex items-center justify-center rounded-xl border border-stone-200 text-stone-500 hover:bg-rose-50">
+          <ChevronLeft size={18} />
+        </button>
       </div>
 
       <button
         type="button"
         onClick={toggleCollapsed}
         aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-        className="absolute top-5 -right-3 w-6 h-6 flex items-center justify-center bg-white border border-rose-100 rounded-full text-stone-400 hover:text-stone-700 shadow-sm transition-colors"
+        className="hidden md:flex absolute top-5 -right-3 w-6 h-6 items-center justify-center bg-white border border-rose-100 rounded-full text-stone-400 hover:text-stone-700 shadow-sm transition-colors"
       >
-        <ChevronLeft size={14} className={`transition-transform ${collapsed ? 'rotate-180' : ''}`} />
+        <ChevronLeft size={14} className={`transition-transform ${c ? 'rotate-180' : ''}`} />
       </button>
 
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
-        <NavSection title="Wedding" items={WEDDING_NAV} pathname={pathname} counts={navCounts} collapsed={collapsed} />
-        <NavSection title="Guest page" items={GUEST_PAGE_NAV} pathname={pathname} counts={navCounts} collapsed={collapsed} />
-        <NavSection title="Account" items={ACCOUNT_NAV} pathname={pathname} collapsed={collapsed} />
+        <NavSection title="Wedding" items={WEDDING_NAV} pathname={pathname} counts={navCounts} collapsed={c} />
+        <NavSection title="Guest page" items={GUEST_PAGE_NAV} pathname={pathname} counts={navCounts} collapsed={c} />
+        <NavSection title="Account" items={ACCOUNT_NAV} pathname={pathname} collapsed={c} />
       </nav>
 
       <div className="px-3 py-4 border-t border-rose-50 space-y-1">
@@ -146,22 +182,23 @@ export default function AdminSidebar({ coupleNames, guestSlug, counts }: Props) 
           <Link
             href={`/${guestSlug}`}
             target="_blank"
-            title={collapsed ? 'View guest page' : undefined}
-            className={`block px-3 py-2 text-sm text-rose-600 hover:bg-rose-50 rounded-xl transition-colors truncate ${collapsed ? 'text-center' : ''}`}
+            title={c ? 'View guest page' : undefined}
+            className={`block px-3 py-2 text-sm text-rose-600 hover:bg-rose-50 rounded-xl transition-colors truncate ${c ? 'text-center' : ''}`}
           >
-            {collapsed ? '↗' : 'View guest page ↗'}
+            {c ? '↗' : 'View guest page ↗'}
           </Link>
         )}
         <form action={signOut}>
           <button
             type="submit"
-            title={collapsed ? 'Sign out' : undefined}
-            className={`w-full px-3 py-2 text-sm text-stone-400 hover:text-stone-600 transition-colors ${collapsed ? 'text-center' : 'text-left'}`}
+            title={c ? 'Sign out' : undefined}
+            className={`w-full px-3 py-2 text-sm text-stone-400 hover:text-stone-600 transition-colors ${c ? 'text-center' : 'text-left'}`}
           >
-            {collapsed ? '⏻' : 'Sign out'}
+            {c ? '⏻' : 'Sign out'}
           </button>
         </form>
       </div>
     </aside>
+    </>
   )
 }

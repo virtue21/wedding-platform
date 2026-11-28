@@ -145,8 +145,8 @@ export default function GuestTable({ guests }: Props) {
           </p>
         </div>
       ) : (
-        <div className="bg-white rounded-2xl border border-rose-50 shadow-sm overflow-hidden">
-          <table className="w-full">
+        <div className="bg-white rounded-2xl border border-rose-50 shadow-sm overflow-x-auto">
+          <table className="w-full min-w-[640px]">
             <thead>
               <tr className="border-b border-rose-50 bg-rose-50/50">
                 <th className="text-left py-3 px-4 text-xs font-medium text-stone-400 uppercase tracking-wide">Name</th>

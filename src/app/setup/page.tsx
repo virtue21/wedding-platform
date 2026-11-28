@@ -107,7 +107,7 @@ export default async function SetupPage({
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-medium text-stone-400 uppercase tracking-wide mb-1.5">
                   Bride&apos;s name <span className="text-rose-400">*</span>
@@ -122,7 +122,7 @@ export default async function SetupPage({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-medium text-stone-400 uppercase tracking-wide mb-1.5">
                   Wedding date <span className="text-rose-400">*</span>
@@ -157,7 +157,7 @@ export default async function SetupPage({
             <SlugField defaultValue={defaultSlug} />
 
             {/* Instagram — optional, shown to guests on the invite page */}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-medium text-stone-400 uppercase tracking-wide mb-1.5">
                   Bride&apos;s Instagram

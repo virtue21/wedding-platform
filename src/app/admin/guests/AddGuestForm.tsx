@@ -70,7 +70,7 @@ export default function AddGuestForm({ categories }: Props) {
                 <input name="email" type="email" placeholder="Optional" className="input" />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-stone-400 uppercase tracking-wide mb-1.5">
                     Side <span className="text-rose-400">*</span>
