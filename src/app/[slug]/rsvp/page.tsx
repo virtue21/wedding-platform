@@ -112,7 +112,7 @@ export default async function RsvpPage({
               <form action={action} className="space-y-5">
                 <div>
                   <label className="block text-xs font-medium text-stone-400 uppercase tracking-wide mb-1.5">Full Name <span className="text-rose-400">*</span></label>
-                  <input name="full_name" type="text" required placeholder="Emeka Obi" className="input" />
+                  <input name="full_name" type="text" required maxLength={120} placeholder="Emeka Obi" className="input" />
                 </div>
 
                 <PhoneInput />
@@ -121,7 +121,7 @@ export default async function RsvpPage({
                   <label className="block text-xs font-medium text-stone-400 uppercase tracking-wide mb-1.5">
                     Email Address <span className="text-rose-400">*</span>
                   </label>
-                  <input name="email" type="email" required placeholder="emeka@example.com" className="input" />
+                  <input name="email" type="email" required maxLength={254} placeholder="emeka@example.com" className="input" />
                 </div>
 
                 <SideAndCategory

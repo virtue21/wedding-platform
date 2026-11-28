@@ -145,6 +145,7 @@ export default function PhotosSection({ weddingId, initialPhotos, momentsCap, mo
           value={uploaderName}
           onChange={e => setUploaderName(e.target.value)}
           placeholder="Your name"
+          maxLength={80}
           className="w-full px-4 py-3 border border-stone-200 rounded-xl text-sm text-stone-800 placeholder-stone-300 focus:outline-none focus:ring-2 focus:ring-rose-200"
         />
 

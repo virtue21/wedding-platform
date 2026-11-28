@@ -52,6 +52,7 @@ export async function submitRsvp(slug: string, formData: FormData) {
   }
   const phone = parsedPhone.number
   const email = ((formData.get('email') as string) || '').trim().toLowerCase() || null
+  if (email && email.length > 254) redirect(`/${slug}/rsvp?error=${encodeURIComponent('That email address is too long.')}`)
   if (!email) redirect(`/${slug}/rsvp?error=${encodeURIComponent('Please enter your email address.')}`)
 
   // ── Duplicate phone check ──────────────────────────────────────
@@ -82,7 +83,8 @@ export async function submitRsvp(slug: string, formData: FormData) {
     }
   }
 
-  const full_name = (formData.get('full_name') as string).trim()
+  const full_name = ((formData.get('full_name') as string) ?? '').trim()
+  if (!full_name || full_name.length > 120) redirect(`/${slug}/rsvp?error=${encodeURIComponent('Please enter your full name (up to 120 characters).')}`)
   const side = formData.get('side') as 'bride' | 'groom' | 'both'
   const category_id = formData.get('category_id') as string
   const subcategory_id = (formData.get('subcategory_id') as string | null) || null

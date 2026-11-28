@@ -50,6 +50,9 @@ export async function submitReceipt(formData: FormData): Promise<ReceiptResult> 
   const amount = parseFloat(formData.get('amount') as string) || null
   const currency = (formData.get('currency') as string) || 'NGN'
   const note = (formData.get('note') as string) || null
+  if (!guest_name?.trim() || guest_name.length > 120 || (phone?.length ?? 0) > 32 || (note?.length ?? 0) > 500) {
+    return { ok: false, error: 'Please keep your name under 120 characters and your note under 500.' }
+  }
   const file = formData.get('receipt') as File | null
 
   if (!file || file.size === 0) return { ok: false, error: 'Please attach your receipt screenshot.' }
