@@ -140,10 +140,6 @@ export function buildInvitationEmail(data: InvitationEmailData): string {
         <tr><td style="padding:8px;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${hair};">
 
-            <tr><td style="padding:0;line-height:0;font-size:0;">
-              <img src="${art('florals')}" alt="" width="582" style="display:block;width:100%;height:auto;border:0;" />
-            </td></tr>
-
             ${header}
 
             <tr><td style="padding:32px 36px 0;text-align:center;">
