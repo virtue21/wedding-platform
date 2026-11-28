@@ -38,7 +38,7 @@ function GuestRow({ guest }: { guest: GuestWithCategory }) {
         className="border-b border-rose-50 hover:bg-rose-50/40 cursor-pointer transition-colors"
         onClick={() => setExpanded(e => !e)}
       >
-        <td className="py-3.5 px-4 text-sm font-medium text-stone-800">{guest.full_name}</td>
+        <td className="py-3.5 px-4 text-sm font-medium text-stone-800 max-w-[220px] truncate" title={guest.full_name}>{guest.full_name}</td>
         <td className="py-3.5 px-4 text-sm text-stone-500">{guest.phone}</td>
         <td className="py-3.5 px-4 text-sm text-stone-400">{guest.email ?? '—'}</td>
         <td className="py-3.5 px-4"><SideBadge side={guest.side} /></td>
@@ -59,7 +59,7 @@ function GuestRow({ guest }: { guest: GuestWithCategory }) {
                 <label className="block text-xs font-medium text-stone-400 uppercase tracking-wide mb-1.5">
                   Private notes <span className="normal-case font-normal text-stone-300">— only you can see this, never the guest</span>
                 </label>
-                <textarea
+                <textarea maxLength={2000}
                   value={notes}
                   onChange={e => setNotes(e.target.value)}
                   rows={2}
@@ -110,7 +110,7 @@ export default function GuestTable({ guests }: Props) {
     <div>
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-3 mb-5">
-        <input
+        <input maxLength={100}
           type="text"
           placeholder="Search by name or phone…"
           value={search}

@@ -53,21 +53,21 @@ export default function AddGuestForm({ categories }: Props) {
                 <label className="block text-xs font-medium text-stone-400 uppercase tracking-wide mb-1.5">
                   Full name <span className="text-rose-400">*</span>
                 </label>
-                <input name="full_name" type="text" required placeholder="Emeka Obi" className="input" />
+                <input maxLength={120} name="full_name" type="text" required placeholder="Emeka Obi" className="input" />
               </div>
 
               <div>
                 <label className="block text-xs font-medium text-stone-400 uppercase tracking-wide mb-1.5">
                   Phone number <span className="text-rose-400">*</span>
                 </label>
-                <input name="phone" type="tel" required placeholder="+2348000000000" className="input" />
+                <input maxLength={32} name="phone" type="tel" required placeholder="+2348000000000" className="input" />
               </div>
 
               <div>
                 <label className="block text-xs font-medium text-stone-400 uppercase tracking-wide mb-1.5">
                   Email address
                 </label>
-                <input name="email" type="email" placeholder="Optional" className="input" />
+                <input maxLength={254} name="email" type="email" placeholder="Optional" className="input" />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

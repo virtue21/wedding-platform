@@ -150,7 +150,7 @@ export default function GalleryManager({ weddingId, initialPhotos }: { weddingId
                     className="w-7 h-7 rounded-full bg-black/45 hover:bg-red-600 text-white flex items-center justify-center"><Trash2 size={14} /></button>
                 </div>
               </div>
-              <input
+              <input maxLength={300}
                 defaultValue={p.caption ?? ''}
                 placeholder="Add a caption (optional)"
                 onBlur={e => saveCaption(p, e.target.value)}

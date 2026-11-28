@@ -27,7 +27,7 @@ function TableCard({ table, unassigned }: {
         <div className="flex items-center justify-between gap-2 mb-3">
           {editing ? (
             <div className="flex gap-2 flex-1">
-              <input value={label} onChange={e => setLabel(e.target.value)} className="flex-1 px-2.5 py-1.5 border border-rose-100 rounded-lg text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-rose-200" />
+              <input maxLength={60} value={label} onChange={e => setLabel(e.target.value)} className="flex-1 px-2.5 py-1.5 border border-rose-100 rounded-lg text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-rose-200" />
               <input value={capacity} type="number" min={1} onChange={e => setCapacity(+e.target.value)} className="w-16 px-2.5 py-1.5 border border-rose-100 rounded-lg text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-rose-200" />
               <button onClick={() => {
                 const fd = new FormData(); fd.append('id', table.id); fd.append('label', label); fd.append('capacity', String(capacity))
@@ -195,7 +195,7 @@ export default function TablesClient({
             <label className="block text-xs font-medium text-stone-400 uppercase tracking-wide mb-1.5">
               Table name <span className="text-stone-300 normal-case font-normal">(leave blank to use category name)</span>
             </label>
-            <input
+            <input maxLength={60}
               value={customLabel}
               onChange={e => setCustomLabel(e.target.value)}
               placeholder={labelSuggestion || 'Head Table, Table 1…'}

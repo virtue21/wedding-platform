@@ -47,7 +47,7 @@ function SubRow({
 
       {editing ? (
         <>
-          <input
+          <input maxLength={60}
             autoFocus
             value={draft}
             onChange={e => setDraft(e.target.value)}
@@ -143,7 +143,7 @@ function CategoryCard({
 
         {editingCat ? (
           <>
-            <input
+            <input maxLength={60}
               autoFocus
               value={catDraft}
               onChange={e => setCatDraft(e.target.value)}
@@ -209,7 +209,7 @@ function CategoryCard({
             }}
             className="flex gap-2 pt-1"
           >
-            <input
+            <input maxLength={60}
               value={subInput}
               onChange={e => setSubInput(e.target.value)}
               placeholder="Add sub-category…"
@@ -397,7 +397,7 @@ function SideSection({
 
       {/* Add category */}
       <div className="flex gap-2">
-        <input
+        <input maxLength={60}
           value={newCatLabel}
           onChange={e => setNewCatLabel(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter') handleAddCat() }}

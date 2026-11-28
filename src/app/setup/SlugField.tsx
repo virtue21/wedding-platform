@@ -27,7 +27,7 @@ export default function SlugField({ defaultValue }: { defaultValue: string }) {
         <span className="px-3 py-2 bg-stone-50 text-stone-400 text-sm border-r border-stone-300 whitespace-nowrap select-none">
           {BASE_URL}/
         </span>
-        <input
+        <input maxLength={60}
           name="slug"
           type="text"
           required

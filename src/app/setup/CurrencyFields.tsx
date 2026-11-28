@@ -129,7 +129,7 @@ export default function CurrencyFields({
           </div>
           <div>
             <label className="block text-xs font-medium text-stone-400 uppercase tracking-wide mb-1.5">Wallet address</label>
-            <input name="crypto_address" type="text" defaultValue={defaultAddress ?? ''} placeholder="0x…" className="input font-mono text-xs" />
+            <input maxLength={120} name="crypto_address" type="text" defaultValue={defaultAddress ?? ''} placeholder="0x…" className="input font-mono text-xs" />
           </div>
         </div>
       )}
@@ -214,15 +214,15 @@ export default function CurrencyFields({
           </p>
           <div>
             <label className="block text-xs font-medium text-stone-400 uppercase tracking-wide mb-1.5">Bank name</label>
-            <input name="bank_name" type="text" defaultValue={defaultBankName ?? ''} placeholder={currency === 'USD' ? 'Chase, Bank of America…' : 'Barclays, HSBC…'} className="input" />
+            <input maxLength={100} name="bank_name" type="text" defaultValue={defaultBankName ?? ''} placeholder={currency === 'USD' ? 'Chase, Bank of America…' : 'Barclays, HSBC…'} className="input" />
           </div>
           <div>
             <label className="block text-xs font-medium text-stone-400 uppercase tracking-wide mb-1.5">Account number / IBAN</label>
-            <input name="account_number" type="text" defaultValue={defaultAccountNumber ?? ''} placeholder={currency === 'USD' ? '000123456789' : 'GB29 NWBK 6016 1331 9268 19'} className="input font-mono text-sm" />
+            <input maxLength={34} name="account_number" type="text" defaultValue={defaultAccountNumber ?? ''} placeholder={currency === 'USD' ? '000123456789' : 'GB29 NWBK 6016 1331 9268 19'} className="input font-mono text-sm" />
           </div>
           <div>
             <label className="block text-xs font-medium text-stone-400 uppercase tracking-wide mb-1.5">Account name</label>
-            <input name="account_name" type="text" defaultValue={defaultAccountName ?? ''} placeholder="Ada Okafor" className="input" />
+            <input maxLength={120} name="account_name" type="text" defaultValue={defaultAccountName ?? ''} placeholder="Ada Okafor" className="input" />
           </div>
           {/* Hidden no-ops so server action always receives these fields */}
           <input type="hidden" name="bank_code" value="" />

@@ -53,7 +53,7 @@ export default async function GuestLayout({
     .from('weddings').select('music_url').eq('slug', params.slug).maybeSingle()
 
   return (
-    <div className="guest-theme min-h-screen">
+    <div className="guest-theme min-h-screen [overflow-wrap:anywhere]">
       {children}
       {data?.music_url && <GuestMusic src={data.music_url} />}
     </div>
