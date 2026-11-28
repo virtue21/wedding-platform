@@ -4,35 +4,129 @@ import { useCallback, useEffect, useState } from 'react'
 import { Expand, Download, Share2, ChevronLeft, ChevronRight, X, Loader2 } from 'lucide-react'
 import type { GalleryPhoto } from '@/lib/supabase/database.types'
 
-/** Two-column masonry grid; photos keep their own shape. */
+/** Photo book: one photo per page, swipe or tap the arrows to turn the page. */
 export function GalleryGrid({ photos, coupleNames, allowSave }: { photos: GalleryPhoto[]; coupleNames: string; allowSave: boolean }) {
+  const [idx, setIdx] = useState(0)
+  const [flip, setFlip] = useState<'next' | 'prev' | null>(null)
   const [open, setOpen] = useState<number | null>(null)
-  if (!photos.length) {
+  const [touchX, setTouchX] = useState<number | null>(null)
+  const n = photos.length
+
+  // Warm the cache for the neighbouring pages so turns never show a blank.
+  useEffect(() => {
+    for (const k of [idx - 1, idx + 1, idx + 2]) {
+      const p = photos[k]
+      if (p) { const im = new Image(); im.src = p.thumb_url ?? p.image_url }
+    }
+  }, [idx, photos])
+
+  if (!n) {
     return <p className="text-center text-sm text-stone-400 py-10">Photos are coming soon.</p>
   }
+
+  const go = (dir: 'next' | 'prev') => {
+    if (flip) return
+    if (dir === 'next' && idx >= n - 1) return
+    if (dir === 'prev' && idx <= 0) return
+    setFlip(dir)
+  }
+  const done = () => {
+    setIdx(i => (flip === 'next' ? i + 1 : i - 1))
+    setFlip(null)
+  }
+
+  const under = flip === 'next' ? idx + 1 : idx
+  const turning = flip === 'next' ? idx : flip === 'prev' ? idx - 1 : null
+
   return (
     <>
-      <div className="columns-2 gap-3 [column-fill:_balance]">
-        {photos.map((p, i) => (
-          <button
-            key={p.id}
-            type="button"
-            onClick={() => setOpen(i)}
-            className="relative mb-3 block w-full break-inside-avoid overflow-hidden rounded-2xl bg-stone-100"
-            aria-label={p.caption ?? `Photo ${i + 1}`}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={p.thumb_url ?? p.image_url} alt={p.caption ?? ''} loading="lazy" className="block w-full h-auto" />
-            <span className="absolute bottom-2 right-2 w-8 h-8 rounded-full bg-white/90 text-stone-700 flex items-center justify-center shadow-sm">
-              <Expand size={14} />
-            </span>
-          </button>
-        ))}
+      <style>{`
+        @keyframes nemi-flip-next { from { transform: rotateY(0deg) } to { transform: rotateY(-180deg) } }
+        @keyframes nemi-flip-prev { from { transform: rotateY(-180deg) } to { transform: rotateY(0deg) } }
+        @keyframes nemi-shade { 0% { opacity: 0 } 50% { opacity: .35 } 100% { opacity: 0 } }
+      `}</style>
+      <div
+        className="relative mx-auto w-full max-w-md select-none"
+        style={{ perspective: '1800px' }}
+        onTouchStart={e => setTouchX(e.touches[0].clientX)}
+        onTouchEnd={e => {
+          if (touchX === null) return
+          const dx = e.changedTouches[0].clientX - touchX
+          if (dx < -40) go('next')
+          else if (dx > 40) go('prev')
+          setTouchX(null)
+        }}
+      >
+        <div className="relative aspect-[4/5] w-full">
+          {/* spine shadow */}
+          <div className="pointer-events-none absolute inset-y-0 left-0 z-30 w-4 rounded-l-2xl bg-gradient-to-r from-black/20 to-transparent" />
+          <Page photo={photos[under]} onOpen={() => !flip && setOpen(under)} />
+          {flip && (
+            <div className="pointer-events-none absolute inset-0 z-10 rounded-2xl bg-black" style={{ animation: 'nemi-shade 700ms ease-in-out' }} />
+          )}
+          {turning !== null && (
+            <div
+              className="absolute inset-0 z-20"
+              style={{
+                transformOrigin: 'left center',
+                transformStyle: 'preserve-3d',
+                animation: `${flip === 'next' ? 'nemi-flip-next' : 'nemi-flip-prev'} 700ms cubic-bezier(.45,.05,.25,1) forwards`,
+              }}
+              onAnimationEnd={done}
+            >
+              <div className="absolute inset-0" style={{ backfaceVisibility: 'hidden' }}>
+                <Page photo={photos[turning]} />
+              </div>
+              {/* back of the page */}
+              <div
+                className="absolute inset-0 rounded-2xl bg-[#f6f0e3] shadow-xl dark:bg-stone-800"
+                style={{ transform: 'rotateY(180deg)', backfaceVisibility: 'hidden' }}
+              />
+            </div>
+          )}
+        </div>
+
+        <button type="button" onClick={() => go('prev')} disabled={idx === 0}
+          aria-label="Previous photo"
+          className="absolute left-2 top-1/2 z-40 -translate-y-1/2 w-9 h-9 rounded-full bg-white/85 text-stone-700 shadow flex items-center justify-center disabled:opacity-0 transition-opacity">
+          <ChevronLeft size={18} />
+        </button>
+        <button type="button" onClick={() => go('next')} disabled={idx === n - 1}
+          aria-label="Next photo"
+          className="absolute right-2 top-1/2 z-40 -translate-y-1/2 w-9 h-9 rounded-full bg-white/85 text-stone-700 shadow flex items-center justify-center disabled:opacity-0 transition-opacity">
+          <ChevronRight size={18} />
+        </button>
+
+        <div className="mt-3 flex items-center justify-between text-xs text-stone-400">
+          <span className="truncate pr-3">{photos[flip === 'next' ? idx + 1 : flip === 'prev' ? idx - 1 : idx]?.caption ?? ''}</span>
+          <span className="shrink-0 tabular-nums">{(flip === 'next' ? idx + 2 : flip === 'prev' ? idx : idx + 1)} / {n}</span>
+        </div>
       </div>
       {open !== null && (
         <GalleryViewer photos={photos} start={open} coupleNames={coupleNames} allowSave={allowSave} onClose={() => setOpen(null)} />
       )}
     </>
+  )
+}
+
+function Page({ photo, onOpen }: { photo?: GalleryPhoto; onOpen?: () => void }) {
+  if (!photo) return null
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      tabIndex={onOpen ? 0 : -1}
+      aria-label={photo.caption ?? 'Open photo'}
+      className="absolute inset-0 overflow-hidden rounded-2xl bg-[#f6f0e3] p-2 shadow-lg dark:bg-stone-800"
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={photo.thumb_url ?? photo.image_url} alt={photo.caption ?? ''} className="h-full w-full rounded-xl object-contain" draggable={false} />
+      {onOpen && (
+        <span className="absolute bottom-3 right-3 w-8 h-8 rounded-full bg-white/90 text-stone-700 flex items-center justify-center shadow-sm">
+          <Expand size={14} />
+        </span>
+      )}
+    </button>
   )
 }
 
