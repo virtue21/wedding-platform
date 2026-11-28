@@ -1,6 +1,9 @@
 import { createClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 
+// RFC 5545 text escaping for SUMMARY / LOCATION values.
+const icsText = (v: string) => v.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n')
+
 export async function GET(
   _req: Request,
   { params }: { params: { weddingId: string } }
@@ -41,8 +44,8 @@ export async function GET(
     `DTSTAMP:${now}`,
     `DTSTART;VALUE=DATE:${dateStr}`,
     `DTEND;VALUE=DATE:${dateStr}`,
-    `SUMMARY:${summary}`,
-    location ? `LOCATION:${location}` : '',
+    `SUMMARY:${icsText(summary)}`,
+    location ? `LOCATION:${icsText(location)}` : '',
     'END:VEVENT',
     'END:VCALENDAR',
   ].filter(Boolean).join('\r\n')

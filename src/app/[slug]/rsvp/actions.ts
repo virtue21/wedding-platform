@@ -87,6 +87,16 @@ export async function submitRsvp(slug: string, formData: FormData) {
   const category_id = formData.get('category_id') as string
   const subcategory_id = (formData.get('subcategory_id') as string | null) || null
 
+  // The category (and sub-category) must belong to this wedding.
+  const { data: cat } = await supabase.from('relationship_categories')
+    .select('id').eq('id', category_id).eq('wedding_id', wedding.id).maybeSingle()
+  if (!cat) redirect(`/${slug}/rsvp?error=${encodeURIComponent('Please choose how you know the couple.')}`)
+  if (subcategory_id) {
+    const { data: sub } = await supabase.from('relationship_subcategories')
+      .select('id').eq('id', subcategory_id).eq('category_id', category_id).maybeSingle()
+    if (!sub) redirect(`/${slug}/rsvp?error=${encodeURIComponent('Please choose how you know the couple.')}`)
+  }
+
   // ── Auto-assign table based on category ───────────────────────
   // Find a table linked to this category that still has capacity
   const { data: matchingTable } = await supabase

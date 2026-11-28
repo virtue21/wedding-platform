@@ -7,6 +7,13 @@ import { createFolder, shareWithEmail, uploadFromUrl } from '@/lib/googleDrive'
  * Creates + shares the folder (with the couple's login email) on first use.
  * Fire-and-forget from the client — failures never affect the Supabase upload.
  */
+// Photos already mirrored by this server instance (replay guard).
+const mirrored = new Set<string>()
+// Only photos uploaded in the last few minutes may be mirrored: the client
+// calls this right after uploading, so an old id replayed from the public
+// Moments wall is refused.
+const FRESH_MS = 10 * 60 * 1000
+
 export async function POST(req: NextRequest) {
   if (!process.env.GOOGLE_SERVICE_ACCOUNT_KEY) {
     return NextResponse.json({ ok: false, error: 'drive_not_configured' }, { status: 501 })
@@ -32,6 +39,10 @@ export async function POST(req: NextRequest) {
       .eq('id', photoId)
       .single()
     if (!photo) return NextResponse.json({ ok: false, error: 'photo_not_found' }, { status: 404 })
+    if (mirrored.has(photo.id) || Date.now() - new Date(photo.created_at).getTime() > FRESH_MS) {
+      return NextResponse.json({ ok: false, error: 'not_eligible' }, { status: 409 })
+    }
+    mirrored.add(photo.id)
 
     const { data: wedding } = await sb
       .from('weddings')
