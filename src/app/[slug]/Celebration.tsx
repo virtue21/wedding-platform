@@ -39,7 +39,13 @@ export default function Celebration() {
   if (!pieces) return null
 
   return (
-    <div className="fixed inset-0 z-40 pointer-events-none overflow-hidden" aria-hidden>
+    <div
+      className="fixed inset-0 z-40 pointer-events-none overflow-hidden"
+      // contain + clip-path: iOS WebKit can let animated children of a fixed
+      // layer stretch the page; this keeps every piece inside the screen.
+      style={{ contain: 'strict', clipPath: 'inset(0)', height: '100dvh' }}
+      aria-hidden
+    >
       {pieces.confetti.map((p, i) => (
         <span
           key={`c${i}`}
@@ -71,7 +77,7 @@ export default function Celebration() {
         @keyframes nemiFall {
           0% { opacity:1; transform: translate(0,0) rotate(var(--rot)); }
           85% { opacity:1; }
-          100% { opacity:0; transform: translate(var(--drift), 105vh) rotate(calc(var(--rot) + 720deg)); }
+          100% { opacity:0; transform: translate(var(--drift), 105dvh) rotate(calc(var(--rot) + 720deg)); }
         }
         .nemi-balloon { position:absolute; bottom:-90px; opacity:0;
           animation-name: nemiRise; animation-timing-function: ease-in; animation-fill-mode: forwards; }
@@ -80,9 +86,9 @@ export default function Celebration() {
         .nemi-balloon-string { position:absolute; top:100%; left:50%; width:1px; height:40px; background:rgba(120,113,108,.5); }
         @keyframes nemiRise {
           0% { opacity:.95; transform: translate(0,0) rotate(-4deg); }
-          50% { transform: translate(calc(var(--drift) * .5), -60vh) rotate(4deg); }
+          50% { transform: translate(calc(var(--drift) * .5), -60dvh) rotate(4deg); }
           90% { opacity:.95; }
-          100% { opacity:0; transform: translate(var(--drift), -125vh) rotate(-3deg); }
+          100% { opacity:0; transform: translate(var(--drift), -125dvh) rotate(-3deg); }
         }
       `}</style>
     </div>
