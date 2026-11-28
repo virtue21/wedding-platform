@@ -29,7 +29,12 @@ export default function ResetPasswordPage() {
       const supabase = createClient()
       const { error: updateError } = await supabase.auth.updateUser({ password })
       if (updateError) {
-        setError(updateError.message)
+        const m = updateError.message.toLowerCase()
+        setError(m.includes('session') || m.includes('expired')
+          ? 'Your reset link has expired. Please request a new one.'
+          : m.includes('different') || m.includes('same')
+            ? 'Please choose a password you haven’t used before.'
+            : 'We couldn’t update your password. Please try again.')
         return
       }
       await supabase.auth.signOut()

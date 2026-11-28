@@ -63,7 +63,7 @@ export async function GET(request: Request) {
   const isExpired = /expired|invalid|already/i.test(authError)
   const message = isExpired
     ? 'That link has expired or was already used. Please request a new one.'
-    : authError
+    : 'We couldn’t verify that link. Please request a new one.'
 
   const dest = next === '/auth/reset-password' ? '/auth/forgot-password' : '/auth/login'
   return NextResponse.redirect(`${origin}${dest}?error=${encodeURIComponent(message)}`)

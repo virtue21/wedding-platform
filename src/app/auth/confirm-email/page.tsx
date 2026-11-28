@@ -32,7 +32,7 @@ export default function ConfirmEmailPage({
       setErrorMsg(
         error.message.toLowerCase().includes('expired') || error.message.toLowerCase().includes('invalid')
           ? 'This link has already been used or has expired. Please request a new confirmation email.'
-          : error.message
+          : 'We couldn’t confirm your email. Please try again.'
       )
       return
     }

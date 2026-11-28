@@ -73,6 +73,7 @@ export default function ClaimButton({
         <input
           type="text"
           placeholder="Your name"
+          maxLength={120}
           value={name}
           onChange={e => setName(e.target.value)}
           required
@@ -81,6 +82,7 @@ export default function ClaimButton({
         <input
           type="tel"
           placeholder="Phone (optional)"
+          maxLength={32}
           value={phone}
           onChange={e => setPhone(e.target.value)}
           className="w-full px-2.5 py-1.5 border border-stone-300 rounded-lg text-xs text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-400"

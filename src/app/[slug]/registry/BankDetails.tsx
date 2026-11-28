@@ -264,7 +264,7 @@ export default function BankDetails({ weddingId, paymentMethods, itemId, price, 
           {!guestName && (
             <div>
               <label className="block text-xs text-stone-500 mb-1">Your name *</label>
-              <input name="guest_name" required value={name} onChange={e => setName(e.target.value)} placeholder="Ada Okafor"
+              <input name="guest_name" required maxLength={120} value={name} onChange={e => setName(e.target.value)} placeholder="Ada Okafor"
                 className="w-full px-3 py-2 border border-stone-200 rounded-xl text-base text-stone-800 bg-white focus:outline-none focus:ring-2 focus:ring-rose-200" />
             </div>
           )}
@@ -273,7 +273,7 @@ export default function BankDetails({ weddingId, paymentMethods, itemId, price, 
           {!guestPhone && (
             <div>
               <label className="block text-xs text-stone-500 mb-1">Phone number</label>
-              <input name="phone" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+2348012345678"
+              <input name="phone" maxLength={32} value={phone} onChange={e => setPhone(e.target.value)} placeholder="+2348012345678"
                 className="w-full px-3 py-2 border border-stone-200 rounded-xl text-base text-stone-800 bg-white focus:outline-none focus:ring-2 focus:ring-rose-200" />
             </div>
           )}
@@ -296,7 +296,7 @@ export default function BankDetails({ weddingId, paymentMethods, itemId, price, 
 
           <div>
             <label className="block text-xs text-stone-500 mb-1">Note (optional)</label>
-            <input name="note" value={note} onChange={e => setNote(e.target.value)} placeholder="e.g. Sent from GTBank app"
+            <input name="note" maxLength={500} value={note} onChange={e => setNote(e.target.value)} placeholder="e.g. Sent from GTBank app"
               className="w-full px-3 py-2 border border-stone-200 rounded-xl text-base text-stone-800 bg-white focus:outline-none focus:ring-2 focus:ring-rose-200" />
           </div>
 

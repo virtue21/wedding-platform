@@ -44,6 +44,23 @@ export default function PhoneInput() {
               'flex-1 min-w-0 px-3 py-2.5 border-0 text-base text-stone-900 placeholder:text-stone-400 bg-transparent focus:outline-none focus:ring-0',
             placeholder: '801 234 5678',
             onBlur: () => setTouched(true),
+            inputMode: 'tel',
+            maxLength: 20,
+            // Only digits, spaces, + ( ) - can be typed. Letters or a pasted
+            // email used to make the library drop Nigeria and the +234.
+            onBeforeInput: (e: React.FormEvent<HTMLInputElement>) => {
+              const data = (e.nativeEvent as InputEvent).data
+              if (data && /[^\d\s+()-]/.test(data)) { e.preventDefault(); setTouched(true) }
+            },
+            onPaste: (e: React.ClipboardEvent<HTMLInputElement>) => {
+              const text = e.clipboardData.getData('text')
+              if (/[^\d\s+()-]/.test(text)) {
+                e.preventDefault()
+                const digits = text.replace(/[^\d+]/g, '')
+                if (digits) handleChange((digits.startsWith('+') ? digits : '+234' + digits.replace(/^0+/, '')) as Value)
+                setTouched(true)
+              }
+            },
           }}
         />
       </div>

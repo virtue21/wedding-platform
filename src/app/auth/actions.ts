@@ -6,6 +6,22 @@ import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { SUPERADMIN_COOKIE, SUPERADMIN_COOKIE_MAX_AGE, createSessionToken } from '@/lib/superadmin-session'
 
+// Turn Supabase auth errors into plain messages. Raw provider text is never
+// shown or put in the URL; unknown errors get a generic message and are logged.
+function friendlyAuthError(raw: string, where: string): string {
+  const m = raw.toLowerCase()
+  if (m.includes('security purposes') || m.includes('rate limit') || m.includes('too many') || /after \d+ seconds/.test(m))
+    return 'Too many attempts. Please wait a minute and try again.'
+  if (m.includes('invalid login credentials')) return 'Incorrect email or password.'
+  if (m.includes('email not confirmed')) return 'Please confirm your email address before signing in. Check your inbox.'
+  if (m.includes('already registered') || m.includes('already exists')) return 'An account with this email already exists. Sign in instead.'
+  if (m.includes('password') && (m.includes('at least') || m.includes('weak') || m.includes('characters')))
+    return 'Please choose a stronger password (at least 8 characters).'
+  if (m.includes('invalid') && m.includes('email')) return 'Please enter a valid email address.'
+  console.error(`[auth:${where}]`, raw)
+  return 'Something went wrong. Please try again.'
+}
+
 export async function signUp(formData: FormData) {
   const supabase = createClient()
 
@@ -23,9 +39,7 @@ export async function signUp(formData: FormData) {
   })
 
   if (error) {
-    const msg = error.message.toLowerCase().includes('security purposes') || error.message.toLowerCase().includes('after')
-      ? 'Too many attempts. Please wait a moment and try again.'
-      : error.message
+    const msg = friendlyAuthError(error.message, 'signup')
     return redirect(`/auth/signup?error=${encodeURIComponent(msg)}`)
   }
 
@@ -68,9 +82,7 @@ export async function login(formData: FormData) {
   const { error } = await supabase.auth.signInWithPassword({ email, password })
 
   if (error) {
-    const msg = error.message.toLowerCase().includes('email not confirmed')
-      ? 'Please confirm your email address before signing in. Check your inbox.'
-      : error.message
+    const msg = friendlyAuthError(error.message, 'login')
     return redirect(`/auth/login?error=${encodeURIComponent(msg)}`)
   }
 
@@ -91,7 +103,11 @@ export async function forgotPassword(formData: FormData) {
   })
 
   if (error) {
-    return redirect(`/auth/forgot-password?error=${encodeURIComponent(error.message)}`)
+    // Rate-limit hits get a friendly note; anything else shows the same
+    // "check your inbox" success so this form can't be used to probe emails.
+    const msg = friendlyAuthError(error.message, 'forgot-password')
+    if (msg.startsWith('Too many')) return redirect(`/auth/forgot-password?error=${encodeURIComponent(msg)}`)
+    return redirect('/auth/forgot-password?success=1')
   }
 
   redirect('/auth/forgot-password?success=1')

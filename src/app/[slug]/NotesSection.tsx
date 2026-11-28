@@ -65,6 +65,7 @@ export default function NotesSection({ weddingId, initialNotes, wishesPublic = t
       <div className="bg-white rounded-2xl border border-rose-50 shadow-sm p-5 space-y-3">
         <input
           name="author"
+          maxLength={80}
           value={authorName}
           onChange={e => setAuthorName(e.target.value)}
           placeholder="Your name"
@@ -74,6 +75,7 @@ export default function NotesSection({ weddingId, initialNotes, wishesPublic = t
           value={message}
           onChange={e => setMessage(e.target.value)}
           placeholder="Write your wishes for the couple…"
+          maxLength={1000}
           rows={3}
           className="w-full px-4 py-3 border border-stone-200 rounded-xl text-sm text-stone-800 placeholder-stone-300 focus:outline-none focus:ring-2 focus:ring-rose-200 resize-none"
         />
