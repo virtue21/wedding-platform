@@ -13,14 +13,14 @@ function serviceClient() {
   )
 }
 
-function assertSuperadmin() {
+async function assertSuperadmin() {
   const cookieStore = cookies()
   const session = cookieStore.get(SUPERADMIN_COOKIE)
-  if (!isValidSession(session?.value)) throw new Error('Unauthorized')
+  if (!(await isValidSession(session?.value))) throw new Error('Unauthorized')
 }
 
 export async function setSubscriptionStatus(subId: string, status: 'active' | 'paused' | 'cancelled', weddingId: string) {
-  assertSuperadmin()
+  await assertSuperadmin()
   const sb = serviceClient()
   await sb.from('wedding_subscriptions').update({ status }).eq('id', subId)
   revalidatePath(`/superadmin/customers/${weddingId}`)
@@ -29,7 +29,7 @@ export async function setSubscriptionStatus(subId: string, status: 'active' | 'p
 }
 
 export async function grantFreeTrial(weddingId: string, planId: string, days: number) {
-  assertSuperadmin()
+  await assertSuperadmin()
   const sb = serviceClient()
   const now = new Date().toISOString()
   const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString()
@@ -58,7 +58,7 @@ export async function grantFreeTrial(weddingId: string, planId: string, days: nu
 }
 
 export async function toggleWishesVisibility(weddingId: string, isPublic: boolean) {
-  assertSuperadmin()
+  await assertSuperadmin()
   const sb = serviceClient()
   await sb.from('weddings').update({ wishes_public: isPublic }).eq('id', weddingId)
   await logAudit({
@@ -70,7 +70,7 @@ export async function toggleWishesVisibility(weddingId: string, isPublic: boolea
 }
 
 export async function toggleRsvp(weddingId: string, enabled: boolean) {
-  assertSuperadmin()
+  await assertSuperadmin()
   const sb = serviceClient()
   await sb.from('weddings').update({ rsvp_enabled: enabled }).eq('id', weddingId)
   revalidatePath(`/superadmin/customers/${weddingId}`)

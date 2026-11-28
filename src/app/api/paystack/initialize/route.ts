@@ -1,5 +1,10 @@
+import { trustedOrigin } from '@/lib/appOrigin'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+
+// Per-instance memory of recent checkouts (best effort; serverless instances
+// are reused for bursts, which is exactly when double-clicks happen).
+const recentCheckouts = new Map<string, { url: string; at: number }>()
 
 export async function POST(req: NextRequest) {
   const { planId } = await req.json()
@@ -31,19 +36,23 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'This wedding is already on an equal or higher plan.' }, { status: 400 })
   }
 
-  // Short readable reference: nemi-<slug>-<last6 of timestamp>
-  const shortTs = String(Date.now()).slice(-6)
-  const reference = `nemi-${wedding.slug}-${shortTs}`
+  // Double-click / second tab guard: reuse a checkout for the same plan
+  // started in the last 10 minutes instead of opening a second one.
+  const key = `${wedding.id}:${plan.id}:${amount}`
+  const recent = recentCheckouts.get(key)
+  if (recent && Date.now() - recent.at < 10 * 60 * 1000) {
+    return NextResponse.json({ authorization_url: recent.url })
+  }
+
+  // Readable, collision-free reference: nemi-<slug>-<random>
+  const reference = `nemi-${wedding.slug}-${crypto.randomUUID().slice(0, 8)}`
   // Send the couple back to whichever environment they actually checked
   // out from (production vs uat) — a static env var can't tell those
   // apart and previously sent every environment's callback to whatever
   // single URL it was configured with. Paystack can't reach localhost,
   // so that's the one case that still needs the env var fallback.
   const requestOrigin = req.nextUrl.origin
-  const isLocal = requestOrigin.includes('localhost') || requestOrigin.includes('127.0.0.1')
-  const baseUrl = isLocal
-    ? (process.env.PAYSTACK_CALLBACK_BASE_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? 'https://nemiplanner.xyz')
-    : requestOrigin
+  const baseUrl = trustedOrigin(requestOrigin)
 
   const res = await fetch('https://api.paystack.co/transaction/initialize', {
     method: 'POST',
@@ -91,5 +100,6 @@ export async function POST(req: NextRequest) {
     }, { onConflict: 'wedding_id' })
   }
 
+  recentCheckouts.set(key, { url: data.data.authorization_url, at: Date.now() })
   return NextResponse.json({ authorization_url: data.data.authorization_url })
 }

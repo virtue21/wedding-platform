@@ -1,3 +1,4 @@
+import { trustedOrigin } from '@/lib/appOrigin'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import type { Database } from '@/lib/supabase/database.types'
@@ -20,10 +21,7 @@ export async function GET(req: NextRequest) {
   // back to a dev tunnel/localhost would need the fallback, and Paystack
   // can't reach localhost anyway.
   const requestOrigin = req.nextUrl.origin
-  const isLocal = requestOrigin.includes('localhost') || requestOrigin.includes('127.0.0.1')
-  const baseUrl = isLocal
-    ? (process.env.PAYSTACK_CALLBACK_BASE_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? 'https://nemiplanner.xyz')
-    : requestOrigin
+  const baseUrl = trustedOrigin(requestOrigin)
 
   if (!reference) return NextResponse.redirect(`${baseUrl}/admin/plans?error=missing_reference`)
 

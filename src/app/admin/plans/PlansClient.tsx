@@ -70,6 +70,7 @@ export default function PlansClient({ plans, planInfo, weddingId: _weddingId }: 
 
 
   async function handleSubscribe(planId: string) {
+    if (subscribing) return // already on the way to checkout
     setSubscribing(planId)
     try {
       const res = await fetch('/api/paystack/initialize', {

@@ -3,11 +3,11 @@ import { redirect } from 'next/navigation'
 import { isValidSession, SUPERADMIN_COOKIE } from '@/lib/superadmin-session'
 import SuperadminNav from './SuperadminNav'
 
-export default function SuperadminLayout({ children }: { children: React.ReactNode }) {
+export default async function SuperadminLayout({ children }: { children: React.ReactNode }) {
   const cookieStore = cookies()
   const session = cookieStore.get(SUPERADMIN_COOKIE)
 
-  if (!isValidSession(session?.value)) {
+  if (!(await isValidSession(session?.value))) {
     redirect('/auth/login')
   }
 

@@ -12,14 +12,14 @@ function serviceClient() {
   )
 }
 
-function assertSuperadmin() {
+async function assertSuperadmin() {
   const cookieStore = cookies()
   const session = cookieStore.get(SUPERADMIN_COOKIE)
-  if (!isValidSession(session?.value)) throw new Error('Unauthorized')
+  if (!(await isValidSession(session?.value))) throw new Error('Unauthorized')
 }
 
 export async function togglePlan(id: string, isActive: boolean) {
-  assertSuperadmin()
+  await assertSuperadmin()
   const sb = serviceClient()
   await sb.from('plans').update({ is_active: isActive, updated_at: new Date().toISOString() }).eq('id', id)
   revalidatePath('/superadmin/plans')
@@ -40,7 +40,7 @@ export async function updatePlan(id: string, data: {
   moments_upload_cap: number | null
   has_story_images: boolean
 }) {
-  assertSuperadmin()
+  await assertSuperadmin()
   const sb = serviceClient()
   await sb.from('plans').update({ ...data, updated_at: new Date().toISOString() }).eq('id', id)
   revalidatePath('/superadmin/plans')
