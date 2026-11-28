@@ -93,3 +93,21 @@
     font-size: 16px !important;
   }
 }
+
+/* Dashboard on phones: buttons and table cells stay on one line (tables
+   scroll sideways), headings and buttons shrink to save room. */
+.admin-main button,
+.admin-main a[class*="px-"] { white-space: nowrap; }
+.admin-main table th,
+.admin-main table td { white-space: nowrap; }
+@media (max-width: 639px) {
+  .admin-main h1 { font-size: 1.625rem; line-height: 1.15; }
+  .admin-main button[class*="px-"],
+  .admin-main a[class*="px-"][class*="rounded"] {
+    font-size: 0.8125rem;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+  .admin-main table th,
+  .admin-main table td { padding-left: 0.75rem; padding-right: 0.75rem; }
+}
