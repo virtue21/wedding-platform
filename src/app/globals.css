@@ -111,3 +111,7 @@
   .admin-main table th,
   .admin-main table td { padding-left: 0.75rem; padding-right: 0.75rem; }
 }
+/* Small table/card action buttons keep their own compact sizing on phones. */
+@media (max-width: 639px) {
+  .admin-main button.text-xs[class*="px-"] { font-size: 0.75rem; padding-left: 0.625rem; padding-right: 0.625rem; }
+}

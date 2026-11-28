@@ -50,7 +50,9 @@ export default function RegistryClient({ items, atRegistryCap, availableCurrenci
 
   return (
     <div>
-      <div className="flex justify-end gap-3 mb-5">
+      <div className="flex items-center justify-between gap-2 mb-4">
+        <h2 className="font-serif text-lg text-stone-800">Your gifts{items.length ? <span className="text-stone-400 text-sm font-sans ml-1.5">{items.length}</span> : null}</h2>
+        <div className="flex items-center gap-2">
         {(catalogCategories?.length ?? 0) > 0 && (
           <RegistryAssistant
             categories={catalogCategories ?? []}
@@ -62,10 +64,11 @@ export default function RegistryClient({ items, atRegistryCap, availableCurrenci
           onClick={() => !atRegistryCap && setAdding(true)}
           disabled={atRegistryCap}
           title={atRegistryCap ? 'Upgrade your plan to add more items' : undefined}
-          className="flex items-center gap-2 px-4 py-2.5 bg-rose-500 hover:bg-rose-600 text-white text-sm font-medium rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="flex items-center gap-1.5 px-3 py-2 bg-rose-500 hover:bg-rose-600 text-white text-xs sm:text-sm font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           + Add item
         </button>
+        </div>
       </div>
 
       {items.length === 0 ? (
@@ -90,26 +93,12 @@ export default function RegistryClient({ items, atRegistryCap, availableCurrenci
                   )}
 
                   <div className="flex-1 min-w-0">
-                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
-                      <div className="min-w-0">
-                        <h3 className="font-medium text-stone-800 text-sm sm:text-base leading-snug">{item.name}</h3>
-                        {item.description && <p className="text-xs text-stone-400 mt-0.5">{item.description}</p>}
-                        <p className="text-sm font-semibold text-rose-500 mt-1">{item.currency === 'USD' ? '$' : item.currency === 'GBP' ? '£' : item.currency === 'EUR' ? '€' : '₦'}{item.price.toLocaleString()}</p>
-                      </div>
-                      <div className="flex gap-2 shrink-0 order-last sm:order-none">
-                        <button onClick={() => setEditing(item)} className="text-xs px-3 py-1.5 border border-rose-100 text-stone-500 rounded-lg hover:bg-rose-50 transition-colors">Edit</button>
-                        <button
-                          onClick={() => { if (confirm(`Delete "${item.name}"?`)) { track('registry_item_deleted'); startTransition(() => deleteRegistryItem(item.id)) } }}
-                          disabled={isPending}
-                          className="text-xs px-3 py-1.5 border border-red-100 text-red-400 rounded-lg hover:bg-red-50 transition-colors"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </div>
+                    <h3 className="font-medium text-stone-800 text-sm sm:text-base leading-snug">{item.name}</h3>
+                    {item.description && <p className="text-xs text-stone-400 mt-0.5 line-clamp-2">{item.description}</p>}
+                    <p className="text-sm font-semibold text-rose-500 mt-1">{item.currency === 'USD' ? '$' : item.currency === 'GBP' ? '£' : item.currency === 'EUR' ? '€' : '₦'}{item.price.toLocaleString()}</p>
 
-                    <div className="flex items-center gap-3 mt-2">
-                      <div className="flex-1 h-1.5 bg-rose-50 rounded-full overflow-hidden">
+                    <div className="flex items-center gap-2 sm:gap-3 mt-2.5">
+                      <div className="flex-1 min-w-[40px] h-1.5 bg-rose-50 rounded-full overflow-hidden">
                         <div
                           className="h-full bg-rose-300 rounded-full transition-all"
                           style={{ width: `${(item.quantity_claimed / item.quantity_needed) * 100}%` }}
@@ -118,6 +107,14 @@ export default function RegistryClient({ items, atRegistryCap, availableCurrenci
                       <span className="text-xs text-stone-400 whitespace-nowrap">
                         {item.quantity_claimed}/{item.quantity_needed} claimed
                       </span>
+                      <button onClick={() => setEditing(item)} className="text-xs px-2.5 py-1 border border-rose-100 text-stone-500 rounded-lg hover:bg-rose-50 transition-colors">Edit</button>
+                      <button
+                        onClick={() => { if (confirm(`Delete "${item.name}"?`)) { track('registry_item_deleted'); startTransition(() => deleteRegistryItem(item.id)) } }}
+                        disabled={isPending}
+                        className="text-xs px-2.5 py-1 border border-red-100 text-red-400 rounded-lg hover:bg-red-50 transition-colors"
+                      >
+                        Delete
+                      </button>
                     </div>
                   </div>
                 </div>

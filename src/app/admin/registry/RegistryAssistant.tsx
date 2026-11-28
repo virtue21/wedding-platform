@@ -91,9 +91,9 @@ export default function RegistryAssistant({ categories, initialPrefs, atRegistry
         onClick={() => { setOpen(true); setStep('prefs'); setError(null); setAdded(null) }}
         disabled={atRegistryCap}
         title={atRegistryCap ? 'Upgrade your plan to add more items' : undefined}
-        className="flex items-center gap-2 px-4 py-2.5 border border-rose-200 hover:border-rose-300 text-rose-500 text-sm font-medium rounded-xl transition-colors bg-white disabled:opacity-50 disabled:cursor-not-allowed"
+        className="flex items-center gap-1.5 px-3 py-2 border border-rose-200 hover:border-rose-300 text-rose-500 text-xs sm:text-sm font-medium rounded-lg transition-colors bg-white disabled:opacity-50 disabled:cursor-not-allowed"
       >
-        <Sparkles size={15} className="inline -mt-0.5" /> Get suggestions
+        <Sparkles size={14} className="inline -mt-0.5" /> Suggestions
       </button>
 
       {open && (

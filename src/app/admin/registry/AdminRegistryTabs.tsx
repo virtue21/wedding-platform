@@ -1,5 +1,7 @@
 'use client'
 
+import Kpi from '@/components/Kpi'
+
 import { useState, useTransition } from 'react'
 import { Gift, Banknote } from 'lucide-react'
 import RegistryClient from './RegistryClient'
@@ -46,11 +48,11 @@ function CashKPIs({ receipts }: { receipts: CashGiftReceipt[] }) {
   const currencyLines = Object.entries(byCurrency)
 
   return (
-    <div className="grid grid-cols-2 gap-2 sm:gap-4 mb-6">
+    <div className="grid grid-cols-2 gap-2 sm:gap-3 mb-5">
       {/* Card 1 — Count */}
-      <div className="bg-white rounded-2xl border border-rose-50 shadow-sm p-5">
-        <p className="text-xs text-stone-400 uppercase tracking-wide mb-2">Cash gifts</p>
-        <p className="font-serif text-4xl text-stone-800 font-semibold leading-none mb-2">{total}</p>
+      <div className="bg-white rounded-2xl border border-rose-50 shadow-sm px-3.5 py-3 sm:px-4 sm:py-3.5">
+        <p className="text-[11px] text-stone-400 uppercase tracking-wide mb-1.5">Cash gifts</p>
+        <p className="font-serif text-2xl sm:text-[1.75rem] text-stone-800 font-semibold leading-none mb-1.5">{total}</p>
         <div className="flex items-center gap-2 flex-wrap">
           {confirmed.length > 0 && (
             <span className="text-xs bg-emerald-50 text-emerald-600 border border-emerald-100 px-2 py-0.5 rounded-full">
@@ -66,14 +68,14 @@ function CashKPIs({ receipts }: { receipts: CashGiftReceipt[] }) {
       </div>
 
       {/* Card 2 — Value */}
-      <div className="bg-white rounded-2xl border border-rose-50 shadow-sm p-5">
-        <p className="text-xs text-stone-400 uppercase tracking-wide mb-2">Total received</p>
+      <div className="bg-white rounded-2xl border border-rose-50 shadow-sm px-3.5 py-3 sm:px-4 sm:py-3.5">
+        <p className="text-[11px] text-stone-400 uppercase tracking-wide mb-1.5">Total received</p>
         {currencyLines.length === 0 ? (
           <p className="text-stone-300 text-sm italic mt-1">No confirmed gifts yet</p>
         ) : (
           <div className="space-y-1">
             {currencyLines.map(([currency, total]) => (
-              <p key={currency} className="font-serif text-xl text-stone-800 font-semibold leading-snug">
+              <p key={currency} className="font-serif text-lg sm:text-xl text-stone-800 font-semibold leading-snug">
                 {fmtAmount(total, currency)}
               </p>
             ))}
@@ -168,16 +170,13 @@ function GiftKPIs({ items }: { items: ItemWithClaims[] }) {
   if (items.length === 0) return null
 
   return (
-    <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-6">
+    <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-5">
       {[
         { label: 'Total items',   value: items.length },
         { label: 'Items claimed', value: totalClaimed },
         { label: 'Received',      value: totalReceived },
       ].map(({ label, value }) => (
-        <div key={label} className="bg-white rounded-2xl border border-rose-50 shadow-sm p-5">
-          <p className="font-serif text-3xl text-stone-800 mb-1">{value}</p>
-          <p className="text-xs text-stone-400">{label}</p>
-        </div>
+        <Kpi key={label} value={value} label={label} />
       ))}
     </div>
   )
