@@ -60,7 +60,7 @@
 
   /* Card */
   .card {
-    @apply bg-white rounded-2xl border border-rose-50 shadow-sm shadow-rose-100/50 p-7;
+    @apply bg-white rounded-2xl border border-rose-50 shadow-sm shadow-rose-100/50 p-5 sm:p-7;
   }
 
   /* Section heading */

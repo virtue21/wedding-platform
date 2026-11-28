@@ -46,7 +46,7 @@ function CashKPIs({ receipts }: { receipts: CashGiftReceipt[] }) {
   const currencyLines = Object.entries(byCurrency)
 
   return (
-    <div className="grid grid-cols-2 gap-4 mb-6">
+    <div className="grid grid-cols-2 gap-2 sm:gap-4 mb-6">
       {/* Card 1 — Count */}
       <div className="bg-white rounded-2xl border border-rose-50 shadow-sm p-5">
         <p className="text-xs text-stone-400 uppercase tracking-wide mb-2">Cash gifts</p>
@@ -168,7 +168,7 @@ function GiftKPIs({ items }: { items: ItemWithClaims[] }) {
   if (items.length === 0) return null
 
   return (
-    <div className="grid grid-cols-3 gap-4 mb-6">
+    <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-6">
       {[
         { label: 'Total items',   value: items.length },
         { label: 'Items claimed', value: totalClaimed },
