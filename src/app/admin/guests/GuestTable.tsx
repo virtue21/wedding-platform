@@ -109,29 +109,25 @@ export default function GuestTable({ guests }: Props) {
   return (
     <div>
       {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-3 mb-5">
+      <div className="flex gap-2 mb-4">
         <input maxLength={100}
-          type="text"
-          placeholder="Search by name or phone…"
+          type="search"
+          placeholder="Search name or phone…"
           value={search}
           onChange={e => setSearch(e.target.value)}
-          className="flex-1 px-3.5 py-2.5 border border-rose-100 rounded-xl text-sm text-stone-800 placeholder:text-stone-400 bg-white focus:outline-none focus:ring-2 focus:ring-rose-200"
+          className="flex-1 min-w-0 px-3.5 py-2.5 border border-rose-100 rounded-xl text-sm text-stone-800 placeholder:text-stone-400 bg-white focus:outline-none focus:ring-2 focus:ring-rose-200"
         />
-        <div className="flex gap-2">
-          {(['all', 'bride', 'groom', 'both'] as const).map(s => (
-            <button
-              key={s}
-              onClick={() => setSideFilter(s)}
-              className={`px-3 py-2 rounded-xl text-sm font-medium transition-colors capitalize ${
-                sideFilter === s
-                  ? 'bg-rose-500 text-white'
-                  : 'bg-white border border-rose-100 text-stone-500 hover:border-rose-200'
-              }`}
-            >
-              {s}
-            </button>
-          ))}
-        </div>
+        <select
+          value={sideFilter}
+          onChange={e => setSideFilter(e.target.value as typeof sideFilter)}
+          aria-label="Filter by side"
+          className="shrink-0 w-[7.5rem] sm:w-36 px-3 py-2.5 border border-rose-100 rounded-xl text-sm text-stone-700 bg-white focus:outline-none focus:ring-2 focus:ring-rose-200"
+        >
+          <option value="all">All sides</option>
+          <option value="bride">Bride</option>
+          <option value="groom">Groom</option>
+          <option value="both">Both</option>
+        </select>
       </div>
 
       {filtered.length === 0 ? (
