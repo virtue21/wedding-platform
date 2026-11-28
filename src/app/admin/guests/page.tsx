@@ -1,3 +1,4 @@
+import Kpi from '@/components/Kpi'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
@@ -140,17 +141,14 @@ export default async function GuestsPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 mb-6">
         {[
           { label: 'Total Guests', value: total, color: 'text-stone-800' },
           { label: "Bride's Side", value: bySide.bride, color: 'text-rose-500' },
           { label: "Groom's Side", value: bySide.groom, color: 'text-blue-500' },
           { label: 'Knows Both',   value: bySide.both,  color: 'text-purple-500' },
         ].map(({ label, value, color }) => (
-          <div key={label} className="bg-white rounded-2xl border border-rose-50 shadow-sm p-5">
-            <p className={`font-serif text-3xl font-semibold ${color} mb-1`}>{value}</p>
-            <p className="text-xs text-stone-400">{label}</p>
-          </div>
+          <Kpi key={label} value={value} label={label} valueClass={color} />
         ))}
       </div>
 

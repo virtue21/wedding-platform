@@ -1,3 +1,4 @@
+import Kpi from '@/components/Kpi'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
@@ -10,13 +11,7 @@ function StatCard({ label, value, sub, tone }: { label: string; value: string | 
     rose: 'text-rose-600',
     default: 'text-stone-800',
   }[tone ?? 'default']
-  return (
-    <div className="bg-white rounded-2xl border border-rose-50 shadow-sm p-5 h-full">
-      <p className="text-[11px] font-medium uppercase tracking-wide text-stone-400 mb-2">{label}</p>
-      <p className={`font-serif text-3xl mb-1 ${valueColor}`}>{value}</p>
-      <p className="text-xs text-stone-400">{sub}</p>
-    </div>
-  )
+  return <Kpi value={value} label={label} sub={sub} valueClass={valueColor} />
 }
 
 type ActivityEvent = { key: string; text: string; at: string }
@@ -108,7 +103,7 @@ export default async function AdminOverviewPage() {
         {inviteUrl && <ShareInviteButton url={inviteUrl} />}
       </div>
 
-      <div className={`grid gap-4 ${awaiting !== null ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-2 sm:grid-cols-3'}`}>
+      <div className={`grid gap-2.5 sm:gap-3 ${awaiting !== null ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-2 sm:grid-cols-3'}`}>
         {target !== null && (
           <StatCard label="Expected" value={target} sub="Your RSVP cap" />
         )}
