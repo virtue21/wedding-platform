@@ -81,3 +81,15 @@
 /* Hide scrollbars on snap carousels */
 .snap-carousel::-webkit-scrollbar { display: none; }
 .snap-carousel { scrollbar-width: none; -ms-overflow-style: none; }
+
+/* iOS zooms the page in when a text field under 16px gets focus, and leaves
+   it zoomed. On touch screens, force every typed-into field to 16px so that
+   never happens, whatever utility classes a field carries. */
+@media (hover: none) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),
+  textarea,
+  select,
+  [contenteditable="true"] {
+    font-size: 16px !important;
+  }
+}
