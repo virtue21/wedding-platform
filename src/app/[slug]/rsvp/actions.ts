@@ -117,7 +117,11 @@ export async function submitRsvp(slug: string, formData: FormData) {
     .single() as { data: Pick<GuestRow, 'id'> | null; error: unknown }
 
   if (error || !guest) {
-    redirect(`/${slug}/rsvp?error=${encodeURIComponent('Something went wrong. Please try again.')}`)
+    console.error('[RSVP insert failed]', error)
+    // Outside production, show the real cause so failures can be diagnosed.
+    const detail = process.env.VERCEL_ENV !== 'production' && error
+      ? ` (${(error as { message?: string }).message ?? 'unknown'})` : ''
+    redirect(`/${slug}/rsvp?error=${encodeURIComponent('Something went wrong. Please try again.' + detail)}`)
   }
 
   // ── Send invitation email if guest provided their email ────────
