@@ -41,8 +41,26 @@ export function GalleryGrid({ photos, coupleNames, allowSave }: { photos: Galler
   return (
     <>
       <style>{`
-        @keyframes nemi-flip-next { from { transform: rotateY(0deg) } to { transform: rotateY(-180deg) } }
-        @keyframes nemi-flip-prev { from { transform: rotateY(-180deg) } to { transform: rotateY(0deg) } }
+        /* Page turn on a tilted axis, lifting from the bottom-right corner
+           first, with a slight skew at mid-turn so it reads as a fold. */
+        @keyframes nemi-flip-next {
+          0%   { transform: rotate3d(-0.35, 1, 0, 0deg) skewY(0deg) }
+          35%  { transform: rotate3d(-0.35, 1, 0, -55deg) skewY(-6deg) }
+          65%  { transform: rotate3d(-0.35, 1, 0, -125deg) skewY(-4deg) }
+          100% { transform: rotate3d(-0.35, 1, 0, -180deg) skewY(0deg) }
+        }
+        @keyframes nemi-flip-prev {
+          0%   { transform: rotate3d(-0.35, 1, 0, -180deg) skewY(0deg) }
+          35%  { transform: rotate3d(-0.35, 1, 0, -125deg) skewY(-4deg) }
+          65%  { transform: rotate3d(-0.35, 1, 0, -55deg) skewY(-6deg) }
+          100% { transform: rotate3d(-0.35, 1, 0, 0deg) skewY(0deg) }
+        }
+        /* fold highlight sweeping across the turning page */
+        @keyframes nemi-fold {
+          0%   { opacity: 0; background-position: 120% 120% }
+          40%  { opacity: 1 }
+          100% { opacity: 0; background-position: -20% -20% }
+        }
         @keyframes nemi-shade { 0% { opacity: 0 } 50% { opacity: .35 } 100% { opacity: 0 } }
       `}</style>
       <div
@@ -68,14 +86,22 @@ export function GalleryGrid({ photos, coupleNames, allowSave }: { photos: Galler
             <div
               className="absolute inset-0 z-20"
               style={{
-                transformOrigin: 'left center',
+                transformOrigin: 'left top',
                 transformStyle: 'preserve-3d',
-                animation: `${flip === 'next' ? 'nemi-flip-next' : 'nemi-flip-prev'} 700ms cubic-bezier(.45,.05,.25,1) forwards`,
+                animation: `${flip === 'next' ? 'nemi-flip-next' : 'nemi-flip-prev'} 800ms cubic-bezier(.45,.05,.25,1) forwards`,
               }}
               onAnimationEnd={done}
             >
               <div className="absolute inset-0" style={{ backfaceVisibility: 'hidden' }}>
                 <Page photo={photos[turning]} />
+                <div
+                  className="pointer-events-none absolute inset-0 rounded-2xl"
+                  style={{
+                    backgroundImage: 'linear-gradient(135deg, transparent 35%, rgba(255,255,255,.55) 48%, rgba(0,0,0,.28) 56%, transparent 70%)',
+                    backgroundSize: '250% 250%',
+                    animation: 'nemi-fold 800ms ease-in-out forwards',
+                  }}
+                />
               </div>
               {/* back of the page */}
               <div
