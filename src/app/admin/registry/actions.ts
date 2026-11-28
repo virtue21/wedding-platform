@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { myWeddingId } from '@/lib/myWedding'
 
 export async function saveRegistryItem(formData: FormData) {
   const supabase = createClient()
@@ -30,7 +31,7 @@ export async function saveRegistryItem(formData: FormData) {
   if (id) {
     await supabase.from('registry_items')
       .update({ name, description, price, currency, checkout_link, quantity_needed, sort_order, ...(image_url ? { image_url } : {}) })
-      .eq('id', id)
+      .eq('id', id).eq('wedding_id', wedding.id)
   } else {
     await supabase.from('registry_items')
       .insert({ wedding_id: wedding.id, name, description, price, currency, checkout_link, quantity_needed, sort_order, ...(image_url ? { image_url } : {}) })
@@ -41,21 +42,28 @@ export async function saveRegistryItem(formData: FormData) {
 
 export async function deleteRegistryItem(itemId: string) {
   const supabase = createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return
+  const wid = await myWeddingId(supabase)
+  if (!wid) return
 
-  await supabase.from('registry_items').delete().eq('id', itemId)
+  await supabase.from('registry_items').delete().eq('id', itemId).eq('wedding_id', wid)
   revalidatePath('/admin/registry')
 }
 
 export async function toggleReceiptConfirmed(receiptId: string, current: boolean) {
   const supabase = createClient()
-  await supabase.from('cash_gift_receipts').update({ is_confirmed: !current }).eq('id', receiptId)
+  const wid = await myWeddingId(supabase)
+  if (!wid) return
+  await supabase.from('cash_gift_receipts').update({ is_confirmed: !current }).eq('id', receiptId).eq('wedding_id', wid)
   revalidatePath('/admin/registry')
 }
 
 export async function toggleReceived(claimId: string, current: boolean) {
   const supabase = createClient()
+  const wid = await myWeddingId(supabase)
+  if (!wid) return
+  const { data: claim } = await supabase.from('gift_claims')
+    .select('id, registry_items!inner(wedding_id)').eq('id', claimId).maybeSingle()
+  if ((claim?.registry_items as unknown as { wedding_id: string } | null)?.wedding_id !== wid) return
   await supabase.from('gift_claims').update({ is_received: !current }).eq('id', claimId)
   revalidatePath('/admin/registry')
 }
@@ -64,6 +72,8 @@ export async function uploadItemImage(itemId: string, formData: FormData) {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return
+  const wid = await myWeddingId(supabase)
+  if (!wid) return
 
   const file = formData.get('image') as File
   if (!file || file.size === 0) return
@@ -75,6 +85,6 @@ export async function uploadItemImage(itemId: string, formData: FormData) {
   if (error) return
 
   const { data: { publicUrl } } = supabase.storage.from('registry-images').getPublicUrl(path)
-  await supabase.from('registry_items').update({ image_url: publicUrl }).eq('id', itemId)
+  await supabase.from('registry_items').update({ image_url: publicUrl }).eq('id', itemId).eq('wedding_id', wid)
   revalidatePath('/admin/registry')
 }
