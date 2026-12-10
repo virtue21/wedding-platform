@@ -96,15 +96,24 @@ function GuestRow({ guest }: { guest: GuestWithCategory }) {
   )
 }
 
+const PAGE_SIZE = 20
+
 export default function GuestTable({ guests }: Props) {
   const [search, setSearch] = useState('')
   const [sideFilter, setSideFilter] = useState<'all' | 'bride' | 'groom' | 'both'>('all')
+  const [page, setPage] = useState(1)
 
   const filtered = guests.filter(g => {
     const matchSearch = !search || g.full_name.toLowerCase().includes(search.toLowerCase()) || g.phone.includes(search)
     const matchSide = sideFilter === 'all' || g.side === sideFilter
     return matchSearch && matchSide
   })
+
+  // Clamped so removing the last guest on a page doesn't leave it empty
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const current = Math.min(page, pageCount)
+  const start = (current - 1) * PAGE_SIZE
+  const visible = filtered.slice(start, start + PAGE_SIZE)
 
   return (
     <div>
@@ -114,12 +123,12 @@ export default function GuestTable({ guests }: Props) {
           type="search"
           placeholder="Search name or phone…"
           value={search}
-          onChange={e => setSearch(e.target.value)}
+          onChange={e => { setSearch(e.target.value); setPage(1) }}
           className="flex-1 min-w-0 px-3.5 py-2.5 border border-rose-100 rounded-xl text-sm text-stone-800 placeholder:text-stone-400 bg-white focus:outline-none focus:ring-2 focus:ring-rose-200"
         />
         <select
           value={sideFilter}
-          onChange={e => setSideFilter(e.target.value as typeof sideFilter)}
+          onChange={e => { setSideFilter(e.target.value as typeof sideFilter); setPage(1) }}
           aria-label="Filter by side"
           className="shrink-0 w-[7.5rem] sm:w-36 px-3 py-2.5 border border-rose-100 rounded-xl text-sm text-stone-700 bg-white focus:outline-none focus:ring-2 focus:ring-rose-200"
         >
@@ -155,9 +164,36 @@ export default function GuestTable({ guests }: Props) {
               </tr>
             </thead>
             <tbody>
-              {filtered.map(g => <GuestRow key={g.id} guest={g} />)}
+              {visible.map(g => <GuestRow key={g.id} guest={g} />)}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {pageCount > 1 && (
+        <div className="flex items-center justify-between gap-2 mt-4">
+          <p className="text-xs text-stone-400">
+            {start + 1}–{start + visible.length} of {filtered.length}
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPage(current - 1)}
+              disabled={current === 1}
+              className="px-3 py-1.5 text-xs border border-rose-100 bg-white text-stone-600 rounded-lg hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              Previous
+            </button>
+            <span className="text-xs text-stone-500">{current} / {pageCount}</span>
+            <button
+              type="button"
+              onClick={() => setPage(current + 1)}
+              disabled={current === pageCount}
+              className="px-3 py-1.5 text-xs border border-rose-100 bg-white text-stone-600 rounded-lg hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              Next
+            </button>
+          </div>
         </div>
       )}
     </div>
