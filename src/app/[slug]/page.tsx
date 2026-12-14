@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { getWeddingEntitlements } from '@/lib/subscription'
 import { getCoupleNames } from '@/lib/coupleNames'
+import { getRsvpClosedReason } from '@/lib/rsvpStatus'
 import WeddingPageClient from './WeddingPageClient'
 import type { WeddingRow, WeddingNote, WeddingPhoto, WeddingLocation, GalleryPhoto } from '@/lib/supabase/database.types'
 
@@ -50,6 +51,7 @@ export default async function WeddingPage({
     ...wedding,
     rsvp_enabled: (wedding.rsvp_enabled ?? false) && subActive,
   }
+  const rsvpClosed = !!(await getRsvpClosedReason(wedding, entitlements.guestCap))
   const momentsCount: number = photosResult.count ?? (photosResult.data ?? []).length
   const wishesPublic = wedding.wishes_public ?? true
 
@@ -72,6 +74,7 @@ export default async function WeddingPage({
   return (
     <WeddingPageClient
       wedding={effectiveWedding}
+      rsvpClosed={rsvpClosed}
       brideName={brideName}
       groomName={groomName}
       directionsUrl={directionsUrl}

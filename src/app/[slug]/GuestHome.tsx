@@ -46,6 +46,8 @@ type Props = {
   /** True only on the redirect immediately after submitting — fires the
       completion event once, never on a later return visit. */
   justRsvpd?: boolean
+  /** Deadline passed or guest limit reached. */
+  rsvpClosed?: boolean
   /** Church, reception, etc. Empty for weddings set up before locations. */
   locations?: WeddingLocation[]
 }
@@ -88,7 +90,7 @@ const rowValue: React.CSSProperties = {
 
 export default function GuestHome({
   wedding, brideName, groomName, formattedDate, directionsUrl,
-  slug, registryRemaining, confirmed, justRsvpd = false, locations = [],
+  slug, registryRemaining, confirmed, justRsvpd = false, rsvpClosed = false, locations = [],
 }: Props) {
   const router = useRouter()
   const pathname = usePathname()
@@ -190,7 +192,7 @@ export default function GuestHome({
           <CheckIcon />
           <div style={{ fontSize: 12, lineHeight: 1.5, color: 'var(--g-ok-text)', flex: 1 }}>
             We&apos;ve let {brideName} and {groomName} know.
-            {deadline && <> You can change this until {deadline}.</>}
+            {deadline && !rsvpClosed && <> You can change this until {deadline}.</>}
           </div>
           <button
             type="button"
@@ -270,7 +272,12 @@ export default function GuestHome({
         )}
 
         {/* The one rose action on the screen */}
-        {wedding.rsvp_enabled && (
+        {wedding.rsvp_enabled && rsvpClosed && (
+          <div style={{ ...ghostBtn, cursor: 'default', width: '100%', padding: '15px 20px', fontSize: 14, textAlign: 'center' }}>
+            {confirmed ? 'You’ve replied. RSVP is now closed.' : 'RSVP is now closed'}
+          </div>
+        )}
+        {wedding.rsvp_enabled && !rsvpClosed && (
           confirmed ? (
             <Link href={`/${slug}/rsvp`} style={{ ...ghostBtn, width: '100%', padding: '15px 20px', fontSize: 15, textAlign: 'center' }}>
               Change your response
