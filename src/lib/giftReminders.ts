@@ -2,7 +2,9 @@ import { createClient } from '@supabase/supabase-js'
 import { getCoupleNames } from '@/lib/coupleNames'
 import { buildGiftReminderEmail, type GiftReminderData } from '@/lib/email/giftReminderEmail'
 
-export const REMINDER_DAYS = [5, 3]
+export const FIRST_DAY = 5    // reminders start this many days before
+export const SECOND_DAY = 3   // follow-up, for guest lists that fit in one day
+export const DAILY_LIMIT = 90 // Resend's free plan allows 100 emails a day
 
 // Untyped on purpose: the columns and table from migration 029 are new
 const db = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
@@ -10,6 +12,12 @@ const db = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env
 export function daysUntil(date: string) {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date())
   return Math.round((Date.parse(date) - Date.parse(today)) / 86_400_000)
+}
+
+/** Midnight today in Lagos (UTC+1, no daylight saving), as an ISO time. */
+export function lagosDayStart() {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date())
+  return new Date(`${today}T00:00:00+01:00`).toISOString()
 }
 
 const symbol: Record<string, string> = { NGN: '₦', USD: '$', GBP: '£', EUR: '€' }

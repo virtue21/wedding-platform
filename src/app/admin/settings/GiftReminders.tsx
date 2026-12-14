@@ -20,7 +20,7 @@ export default function GiftReminders({ weddingId, initialOn }: { weddingId: str
       <div>
         <p className="text-stone-800 text-sm font-medium">Gift reminder emails</p>
         <p className="text-stone-400 text-xs mt-1 max-w-md">
-          Email confirmed guests 5 and 3 days before your wedding, with the gifts still unclaimed and your account details.
+          Email confirmed guests in the 5 days before your wedding, with the gifts still unclaimed and your account details. Large guest lists are sent in daily batches, earliest RSVPs first.
         </p>
         <a href="/admin/settings/gift-reminder-preview" target="_blank" className="text-xs text-rose-500 underline mt-1 inline-block">
           Preview the email
