@@ -8,6 +8,7 @@ import RsvpPageTracker from './RsvpPageTracker'
 import type { WeddingRow, RelationshipCategory, RelationshipSubcategory } from '@/lib/supabase/database.types'
 import { getWeddingEntitlements } from '@/lib/subscription'
 import { getCoupleNames } from '@/lib/coupleNames'
+import { getRsvpClosedReason } from '@/lib/rsvpStatus'
 
 export const dynamic = 'force-dynamic'
 
@@ -34,26 +35,7 @@ export default async function RsvpPage({
     redirect(`/${params.slug}`)
   }
 
-  // Check RSVP limit
-  let rsvpFull = false
-  if (wedding.rsvp_limit != null) {
-    const { count } = await supabase
-      .from('guests')
-      .select('id', { count: 'exact' })
-      .eq('wedding_id', wedding.id)
-      .eq('is_removed', false)
-    if ((count ?? 0) >= wedding.rsvp_limit) {
-      rsvpFull = true
-    }
-  }
-
-  // Check plan guest cap
-  if (!rsvpFull && guestCap !== null) {
-    const { count: guestCount } = await supabase
-      .from('guests').select('id', { count: 'exact' })
-      .eq('wedding_id', wedding.id).eq('is_removed', false)
-    if ((guestCount ?? 0) >= guestCap) rsvpFull = true
-  }
+  const closed = await getRsvpClosedReason(wedding, guestCap)
 
   const { brideName, groomName } = await getCoupleNames(wedding.user_id)
 
@@ -92,12 +74,14 @@ export default async function RsvpPage({
           <p className="text-stone-400 text-sm mt-1">We&apos;d love to have you there</p>
         </div>
 
-        {rsvpFull ? (
+        {closed ? (
           <div className="bg-white rounded-3xl border border-rose-50 shadow-sm p-7 text-center">
             <p className="text-3xl mb-3">🎊</p>
             <h2 className="font-serif text-xl text-stone-800 mb-2">RSVP is now closed</h2>
             <p className="text-stone-400 text-sm leading-relaxed">
-              We&apos;re sorry — we&apos;ve reached our guest limit. We can&apos;t wait to celebrate with those who made it! 🎉
+              {closed === 'full'
+                ? <>We&apos;re sorry — we&apos;ve reached our guest limit. We can&apos;t wait to celebrate with those who made it! 🎉</>
+                : <>We&apos;re sorry — the date for replies has passed. Please contact the couple if you still need to respond.</>}
             </p>
           </div>
         ) : (

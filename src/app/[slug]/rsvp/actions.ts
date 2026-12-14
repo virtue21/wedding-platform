@@ -16,7 +16,8 @@ import { cookies } from 'next/headers'
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { WeddingRow, GuestRow } from '@/lib/supabase/database.types'
 import { sendInvitationEmail } from '@/lib/email/sendInvitation'
-import { isSubscriptionActive } from '@/lib/subscription'
+import { getWeddingEntitlements } from '@/lib/subscription'
+import { getRsvpClosedReason } from '@/lib/rsvpStatus'
 import { getCoupleNames } from '@/lib/coupleNames'
 
 export async function submitRsvp(slug: string, formData: FormData) {
@@ -28,15 +29,22 @@ export async function submitRsvp(slug: string, formData: FormData) {
 
   const { data: wedding } = await supabase
     .from('weddings')
-    .select('id, user_id, venue_name, venue_address, venue_lat, venue_lng, wedding_date, cover_image_url, dress_code')
+    .select('id, user_id, venue_name, venue_address, venue_lat, venue_lng, wedding_date, cover_image_url, dress_code, rsvp_enabled, rsvp_limit, rsvp_deadline')
     .eq('slug', slug)
-    .single() as { data: Pick<WeddingRow, 'id' | 'user_id' | 'venue_name' | 'venue_address' | 'venue_lat' | 'venue_lng' | 'wedding_date' | 'cover_image_url' | 'dress_code'> | null }
+    .single() as { data: Pick<WeddingRow, 'id' | 'user_id' | 'venue_name' | 'venue_address' | 'venue_lat' | 'venue_lng' | 'wedding_date' | 'cover_image_url' | 'dress_code' | 'rsvp_enabled' | 'rsvp_limit' | 'rsvp_deadline'> | null }
 
   if (!wedding) redirect(`/${slug}`)
 
   // RSVPs require the couple to have an active subscription
-  if (!(await isSubscriptionActive(wedding.id))) {
+  const { subActive, guestCap } = await getWeddingEntitlements(wedding.id)
+  if (!subActive || wedding.rsvp_enabled === false) {
     redirect(`/${slug}`)
+  }
+
+  // Checked again here: the form may have been open since before RSVP closed.
+  // The RSVP page shows the closed message itself.
+  if (await getRsvpClosedReason(wedding, guestCap)) {
+    redirect(`/${slug}/rsvp`)
   }
 
   const { brideName, groomName } = await getCoupleNames(wedding.user_id)

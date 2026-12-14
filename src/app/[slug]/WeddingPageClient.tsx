@@ -28,6 +28,7 @@ type Props = {
   registryRemaining?: number
   confirmed?: boolean
   justRsvpd?: boolean
+  rsvpClosed?: boolean
   locations?: WeddingLocation[]
 }
 
@@ -48,6 +49,7 @@ export default function WeddingPageClient({
   registryRemaining = 0,
   confirmed = false,
   justRsvpd = false,
+  rsvpClosed = false,
   locations = [],
 }: Props) {
   const [activeTab, setActiveTab] = useState<Tab>('home')
@@ -69,7 +71,7 @@ export default function WeddingPageClient({
       <header className={`fixed top-0 left-0 right-0 z-20 bg-white/90 backdrop-blur-md border-b border-rose-50 ${activeTab === 'home' ? 'hidden' : ''}`}>
         <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
           <span className="font-serif text-stone-800 text-base">{brideName} & {groomName}</span>
-          {wedding.rsvp_enabled && (
+          {wedding.rsvp_enabled && !rsvpClosed && (
             <Link
               href={`/${slug}/rsvp`}
               className="px-4 py-2 bg-rose-500 hover:bg-rose-600 text-white text-sm font-medium rounded-xl transition-colors"
@@ -95,6 +97,7 @@ export default function WeddingPageClient({
             registryRemaining={registryRemaining}
             confirmed={confirmed}
             justRsvpd={justRsvpd}
+            rsvpClosed={rsvpClosed}
             locations={locations}
           />
         )}
