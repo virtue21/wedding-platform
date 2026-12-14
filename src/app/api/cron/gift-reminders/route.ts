@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
-import { REMINDER_DAYS, daysUntil, giftReminderContent, buildGiftReminderEmail } from '@/lib/giftReminders'
+import { FIRST_DAY, SECOND_DAY, DAILY_LIMIT, daysUntil, lagosDayStart, giftReminderContent, buildGiftReminderEmail } from '@/lib/giftReminders'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -24,20 +24,34 @@ export async function GET(request: Request) {
     .eq('gift_reminders', true)
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
-  const report: { slug: string; days: number; sent: number; failed: number }[] = []
+  // The allowance is per day, so count what earlier runs today already used
+  const used = await sb.from('gift_reminder_sends')
+    .select('guest_id', { count: 'exact', head: true })
+    .gte('sent_at', lagosDayStart())
+  if (used.error) return NextResponse.json({ error: used.error.message }, { status: 500 })
+  let allowance = Math.max(0, DAILY_LIMIT - (used.count ?? 0))
 
-  for (const wedding of weddings ?? []) {
-    const days = wedding.wedding_date ? daysUntil(wedding.wedding_date) : null
-    if (days === null || !REMINDER_DAYS.includes(days)) continue
+  const report: { slug: string; days: number; sent: number; failed: number; waiting: number }[] = []
+
+  // Nearest wedding first
+  const upcoming = (weddings ?? [])
+    .map(w => ({ ...w, days: w.wedding_date ? daysUntil(w.wedding_date) : -1 }))
+    .filter(w => w.days >= 1 && w.days <= FIRST_DAY)
+    .sort((a, b) => a.days - b.days)
+
+  for (const wedding of upcoming) {
+    const days = wedding.days
 
     const content = await giftReminderContent(wedding)
     if (!content.items.length && !content.accounts.length) continue
 
     const [guests, claims, receipts, sent] = await Promise.all([
-      sb.from('guests').select('id, full_name, email, phone').eq('wedding_id', wedding.id).eq('is_removed', false),
+      // Earliest RSVPs first
+      sb.from('guests').select('id, full_name, email, phone').eq('wedding_id', wedding.id).eq('is_removed', false)
+        .order('rsvp_date', { ascending: true }).order('id'),
       sb.from('gift_claims').select('guest_id, phone, registry_items!inner(wedding_id)').eq('registry_items.wedding_id', wedding.id),
       sb.from('cash_gift_receipts').select('phone').eq('wedding_id', wedding.id),
-      sb.from('gift_reminder_sends').select('guest_id, guests!inner(wedding_id)').eq('days_before', days).eq('guests.wedding_id', wedding.id),
+      sb.from('gift_reminder_sends').select('guest_id, days_before, sent_at, guests!inner(wedding_id)').eq('guests.wedding_id', wedding.id),
     ])
     const failure = guests.error ?? claims.error ?? receipts.error ?? sent.error
     if (failure) return NextResponse.json({ error: failure.message, report }, { status: 500 })
@@ -45,11 +59,25 @@ export async function GET(request: Request) {
     // Leave out anyone who has already claimed or sent a gift
     const gaveIds = new Set((claims.data ?? []).map(c => c.guest_id).filter(Boolean))
     const gavePhones = new Set([...(claims.data ?? []), ...(receipts.data ?? [])].map(c => tail(c.phone)).filter(Boolean))
-    const done = new Set((sent.data ?? []).map(s => s.guest_id))
-    const due = (guests.data ?? []).filter(g =>
-      g.email && !done.has(g.id) && !gaveIds.has(g.id) && !gavePhones.has(tail(g.phone)))
+    const eligible = (guests.data ?? []).filter(g =>
+      g.email && !gaveIds.has(g.id) && !gavePhones.has(tail(g.phone)))
 
-    const row = { slug: wedding.slug, days, sent: 0, failed: 0 }
+    // Everyone gets a first reminder, spread over the days left. A second one
+    // goes only when the whole list fits inside a single day's allowance.
+    const reminded = new Set((sent.data ?? []).map(r => r.guest_id))
+    let slot = FIRST_DAY
+    let waiting = eligible.filter(g => !reminded.has(g.id))
+    if (!waiting.length && days <= SECOND_DAY && eligible.length <= DAILY_LIMIT) {
+      slot = SECOND_DAY
+      const had = new Set((sent.data ?? [])
+        .filter(r => r.days_before === SECOND_DAY || r.sent_at >= lagosDayStart())
+        .map(r => r.guest_id))
+      waiting = eligible.filter(g => !had.has(g.id))
+    }
+    const due = waiting.slice(0, allowance)
+    allowance -= due.length
+
+    const row = { slug: wedding.slug, days, sent: 0, failed: 0, waiting: waiting.length - due.length }
     report.push(row)
     if (dryRun) { row.sent = due.length; continue }
 
@@ -57,7 +85,7 @@ export async function GET(request: Request) {
       const batch = due.slice(i, i + 100)
       // Record first: a second run at the same moment then skips these guests
       const claimed = await sb.from('gift_reminder_sends')
-        .upsert(batch.map(g => ({ guest_id: g.id, days_before: days })), { onConflict: 'guest_id,days_before', ignoreDuplicates: true })
+        .upsert(batch.map(g => ({ guest_id: g.id, days_before: slot })), { onConflict: 'guest_id,days_before', ignoreDuplicates: true })
         .select('guest_id')
       if (claimed.error) return NextResponse.json({ error: claimed.error.message, report }, { status: 500 })
       const mine = new Set((claimed.data ?? []).map(r => r.guest_id))
@@ -67,13 +95,13 @@ export async function GET(request: Request) {
       const { error: sendError } = await resend.batch.send(sending.map(g => ({
         from: 'NemiPlanner <hello@nemiplanner.xyz>',
         to: g.email as string,
-        subject: `${days} days to go: a gift idea for ${content.brideName} & ${content.groomName}`,
+        subject: `${days === 1 ? '1 day' : `${days} days`} to go: a gift idea for ${content.brideName} & ${content.groomName}`,
         html: buildGiftReminderEmail({ ...content, daysToGo: days, guestName: g.full_name.trim().split(/\s+/)[0] }),
       })))
       if (sendError) {
         console.error('[Gift reminder] batch failed', wedding.slug, sendError)
         // Forget these so a re-run tries them again
-        await sb.from('gift_reminder_sends').delete().eq('days_before', days).in('guest_id', sending.map(g => g.id))
+        await sb.from('gift_reminder_sends').delete().eq('days_before', slot).in('guest_id', sending.map(g => g.id))
         row.failed += sending.length
       } else {
         row.sent += sending.length
