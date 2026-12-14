@@ -30,3 +30,12 @@ export async function saveWishesVisibility(weddingId: string, isPublic: boolean)
   revalidatePath('/admin/settings')
   revalidatePath('/admin/wall')
 }
+
+export async function saveGiftReminders(weddingId: string, on: boolean): Promise<boolean> {
+  const supabase = createClient()
+  if ((await myWeddingId(supabase)) !== weddingId) return false
+
+  const { error } = await supabase.from('weddings').update({ gift_reminders: on } as never).eq('id', weddingId)
+  revalidatePath('/admin/settings')
+  return !error
+}
