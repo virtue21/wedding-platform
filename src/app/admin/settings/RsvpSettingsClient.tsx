@@ -24,6 +24,17 @@ export default function RsvpSettingsClient({ weddingId, initialEnabled, initialL
   const [saving, setSaving] = useState(false)
   const router = useRouter()
 
+  // What guests actually see. The switch can be on while RSVP has closed by
+  // itself; judged on saved values, not on what is still being typed.
+  const [saved, setSaved] = useState({ limit, deadline })
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date())
+  const caps = [saved.limit, guestCap].filter((n): n is number => n !== null)
+  const closedReason =
+    saved.deadline && today > saved.deadline ? 'The closing date has passed. Change or clear the date below to reopen.'
+    : caps.length > 0 && currentCount >= Math.min(...caps) ? 'The guest limit has been reached. Raise the limit below to reopen.'
+    : null
+  const live = enabled && !closedReason
+
   async function handleEnable() {
     setSaving(true)
     await saveRsvpSettings(weddingId, true, limit, deadline)
@@ -41,6 +52,7 @@ export default function RsvpSettingsClient({ weddingId, initialEnabled, initialL
   async function handleSaveLimit() {
     setSaving(true)
     await saveRsvpSettings(weddingId, enabled, limit, deadline)
+    setSaved({ limit, deadline })
     setSaving(false)
   }
 
@@ -53,17 +65,22 @@ export default function RsvpSettingsClient({ weddingId, initialEnabled, initialL
             <div className="flex items-center gap-2 mb-1">
               <h2 className="font-medium text-stone-800">RSVP</h2>
               <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full font-medium ${
-                enabled
+                live
                   ? 'bg-emerald-50 text-emerald-600 border border-emerald-100'
+                  : enabled
+                  ? 'bg-amber-50 text-amber-600 border border-amber-100'
                   : 'bg-stone-100 text-stone-400 border border-stone-200'
               }`}>
-                <span className={`w-1.5 h-1.5 rounded-full ${enabled ? 'bg-emerald-400' : 'bg-stone-300'}`} />
-                {enabled ? 'Active' : 'Inactive'}
+                <span className={`w-1.5 h-1.5 rounded-full ${live ? 'bg-emerald-400' : enabled ? 'bg-amber-400' : 'bg-stone-300'}`} />
+                {live ? 'Active' : enabled ? 'Closed' : 'Inactive'}
               </span>
             </div>
             <p className="text-sm text-stone-400">Allow guests to confirm their attendance via your wedding page.</p>
             {enabled && currentCount > 0 && (
               <p className="text-xs text-emerald-600 mt-2">{currentCount} guests confirmed so far</p>
+            )}
+            {enabled && closedReason && (
+              <p className="text-xs text-amber-600 mt-2">{closedReason}</p>
             )}
             {!enabled && !hasActivePlan && (
               <p className="text-xs text-amber-500 mt-2">
