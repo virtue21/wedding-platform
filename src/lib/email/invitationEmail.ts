@@ -236,7 +236,7 @@ export function buildInvitationEmail(data: InvitationEmailData): string {
 }
 
 // Lighten a hex colour toward white by `amount` (0–1)
-function mix(hex: string, amount: number) {
+export function mix(hex: string, amount: number) {
   const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))
   return '#' + c.map(v => Math.round(v + (255 - v) * amount).toString(16).padStart(2, '0')).join('')
 }
