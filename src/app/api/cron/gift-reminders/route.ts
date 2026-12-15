@@ -30,6 +30,7 @@ export async function GET(request: Request) {
     .gte('sent_at', lagosDayStart())
   if (used.error) return NextResponse.json({ error: used.error.message }, { status: 500 })
   let allowance = Math.max(0, DAILY_LIMIT - (used.count ?? 0))
+  console.log('[Gift reminder] allowance', { limit: DAILY_LIMIT, usedToday: used.count, since: lagosDayStart(), allowance, dryRun })
 
   const report: { slug: string; days: number; sent: number; failed: number; waiting: number }[] = []
 
@@ -75,6 +76,7 @@ export async function GET(request: Request) {
       waiting = eligible.filter(g => !had.has(g.id))
     }
     const due = waiting.slice(0, allowance)
+    console.log('[Gift reminder] plan', { slug: wedding.slug, eligible: eligible.length, reminded: reminded.size, waiting: waiting.length, due: due.length, slot })
     allowance -= due.length
 
     const row = { slug: wedding.slug, days, sent: 0, failed: 0, waiting: waiting.length - due.length }
