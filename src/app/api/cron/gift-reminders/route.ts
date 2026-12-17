@@ -16,7 +16,11 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
   const dryRun = new URL(request.url).searchParams.has('dryRun')
-  const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
+  // Never reuse a cached answer: Next can cache fetch GETs, which made the job
+  // see an old, empty list of reminders already sent and retry the same guests.
+  const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+    global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }) },
+  })
   const resend = new Resend(process.env.RESEND_API_KEY)
 
   const { data: weddings, error } = await sb.from('weddings')

@@ -7,7 +7,9 @@ export const SECOND_DAY = 3   // follow-up, for guest lists that fit in one day
 export const DAILY_LIMIT = 95 // Resend's free plan allows 100 emails a day
 
 // Untyped on purpose: the columns and table from migration 029 are new
-const db = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
+const db = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+  global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }) },
+})
 
 export function daysUntil(date: string) {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date())
