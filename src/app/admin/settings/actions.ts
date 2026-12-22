@@ -39,3 +39,12 @@ export async function saveGiftReminders(weddingId: string, on: boolean): Promise
   revalidatePath('/admin/settings')
   return !error
 }
+
+export async function saveThankYouEmails(weddingId: string, on: boolean): Promise<boolean> {
+  const supabase = createClient()
+  if ((await myWeddingId(supabase)) !== weddingId) return false
+
+  const { error } = await supabase.from('weddings').update({ thank_you_emails: on } as never).eq('id', weddingId)
+  revalidatePath('/admin/settings')
+  return !error
+}

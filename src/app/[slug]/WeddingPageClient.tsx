@@ -28,6 +28,7 @@ type Props = {
   registryRemaining?: number
   confirmed?: boolean
   justRsvpd?: boolean
+  openMoments?: boolean
   rsvpClosed?: boolean
   locations?: WeddingLocation[]
 }
@@ -49,10 +50,11 @@ export default function WeddingPageClient({
   registryRemaining = 0,
   confirmed = false,
   justRsvpd = false,
+  openMoments = false,
   rsvpClosed = false,
   locations = [],
 }: Props) {
-  const [activeTab, setActiveTab] = useState<Tab>('home')
+  const [activeTab, setActiveTab] = useState<Tab>(openMoments && hasMoments ? 'moments' : 'home')
   const showStory = wedding.show_story ?? true
   const showGallery = wedding.show_gallery ?? true
 
