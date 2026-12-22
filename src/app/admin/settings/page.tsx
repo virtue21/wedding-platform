@@ -2,12 +2,25 @@ import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { getWeddingPlanInfo } from '@/lib/plans'
+import { getWeddingEntitlements } from '@/lib/subscription'
 import RsvpSettingsClient from './RsvpSettingsClient'
 import WishesVisibility from './WishesVisibility'
 import GiftReminders from './GiftReminders'
 import ThankYouEmails from './ThankYouEmails'
 import SectionGuide from '@/components/SectionGuide'
 import { Settings as SettingsIcon } from 'lucide-react'
+
+function LockedFeature({ title }: { title: string }) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <div>
+        <p className="text-stone-800 text-sm font-medium">{title}</p>
+        <p className="text-stone-400 text-xs mt-1 max-w-md">Available on the two highest plans.</p>
+      </div>
+      <Link href="/admin/plans" className="text-xs text-rose-500 underline whitespace-nowrap">See plans</Link>
+    </div>
+  )
+}
 
 function UsageRow({ label, used, cap }: { label: string; used: number; cap: number | null }) {
   if (cap === null) return (
@@ -53,6 +66,7 @@ export default async function SettingsPage() {
   // Same for migration 030
   const thanks = await supabase.from('weddings').select('thank_you_emails').eq('id', wedding.id).single()
   const thanksOn = (thanks.data as { thank_you_emails?: boolean } | null)?.thank_you_emails
+  const ent = await getWeddingEntitlements(wedding.id)
 
   return (
     <div className="space-y-6">
@@ -110,13 +124,17 @@ export default async function SettingsPage() {
 
       {remindersOn !== undefined && (
         <div className="bg-white rounded-2xl border border-rose-50 shadow-sm p-6">
-          <GiftReminders weddingId={wedding.id} initialOn={remindersOn} />
+          {ent.hasGiftReminders
+            ? <GiftReminders weddingId={wedding.id} initialOn={remindersOn} />
+            : <LockedFeature title="Gift reminder emails" />}
         </div>
       )}
 
       {thanksOn !== undefined && (
         <div className="bg-white rounded-2xl border border-rose-50 shadow-sm p-6">
-          <ThankYouEmails weddingId={wedding.id} initialOn={thanksOn} />
+          {ent.hasThankYouEmails
+            ? <ThankYouEmails weddingId={wedding.id} initialOn={thanksOn} />
+            : <LockedFeature title="Thank-you emails" />}
         </div>
       )}
 

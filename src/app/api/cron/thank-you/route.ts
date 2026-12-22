@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
+import { getWeddingEntitlements } from '@/lib/subscription'
 import { DAILY_LIMIT, daysUntil, lagosDayStart } from '@/lib/giftReminders'
 import { THANK_YOU_WINDOW_DAYS, thankYouContent, buildThankYouEmail } from '@/lib/thankYou'
 
@@ -43,6 +44,8 @@ export async function GET(request: Request) {
     .sort((a, b) => a.daysAfter - b.daysAfter)
 
   for (const wedding of due) {
+    // Only weddings on a plan that includes thank-you emails
+    if (!(await getWeddingEntitlements(wedding.id)).hasThankYouEmails) continue
     const content = await thankYouContent(wedding)
 
     const [guests, sent] = await Promise.all([

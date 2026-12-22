@@ -61,6 +61,8 @@ function getPlanFeatures(plan: Plan): { label: string; included: boolean }[] {
     { label: 'Google Drive photo backup', included: plan.has_moments },
     { label: 'Cover image', included: plan.has_cover_image },
     { label: 'Digital invite + QR code', included: plan.has_digital_iv },
+    { label: 'Gift reminder emails to guests', included: plan.has_gift_reminders },
+    { label: 'Thank-you emails to guests', included: plan.has_thank_you_emails },
   ]
 }
 

@@ -75,7 +75,7 @@ export async function GET(req: NextRequest) {
     const [{ data: wedding }, { data: plan }] = await Promise.all([
       sb.from('weddings').select('user_id').eq('id', wedding_id).single(),
       sb.from('plans')
-        .select('name, guest_cap, registry_item_cap, table_cap, has_moments, moments_upload_cap, has_cover_image, has_digital_iv, has_story_images')
+        .select('name, guest_cap, registry_item_cap, table_cap, has_moments, moments_upload_cap, has_cover_image, has_digital_iv, has_story_images, has_gift_reminders, has_thank_you_emails')
         .eq('id', plan_id)
         .single(),
     ])
@@ -94,6 +94,8 @@ export async function GET(req: NextRequest) {
       ...(plan.has_story_images ? ['AI story illustrations'] : []),
       ...(plan.has_cover_image ? ['Cover image'] : []),
       ...(plan.has_digital_iv ? ['Digital invite + QR code'] : []),
+      ...(plan.has_gift_reminders ? ['Gift reminder emails to guests'] : []),
+      ...(plan.has_thank_you_emails ? ['Thank-you emails to guests'] : []),
     ] : []
 
     if (wedding) {

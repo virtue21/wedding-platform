@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
+import { getWeddingEntitlements } from '@/lib/subscription'
 import { FIRST_DAY, SECOND_DAY, DAILY_LIMIT, daysUntil, lagosDayStart, giftReminderContent, buildGiftReminderEmail } from '@/lib/giftReminders'
 
 export const dynamic = 'force-dynamic'
@@ -46,6 +47,8 @@ export async function GET(request: Request) {
 
   for (const wedding of upcoming) {
     const days = wedding.days
+    // Only weddings on a plan that includes gift reminders
+    if (!(await getWeddingEntitlements(wedding.id)).hasGiftReminders) continue
 
     const content = await giftReminderContent(wedding)
     if (!content.items.length && !content.accounts.length) continue
