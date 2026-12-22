@@ -19,8 +19,10 @@ export async function thankYouContent(
     getCoupleNames(wedding.user_id),
     getWeddingEntitlements(wedding.id),
     sb.from('registry_items').select('id', { count: 'exact', head: true }).eq('wedding_id', wedding.id),
-    sb.from('wedding_payment_methods').select('id', { count: 'exact', head: true }).eq('wedding_id', wedding.id),
+    sb.from('wedding_payment_methods').select('currency, bank_name, account_number, account_name')
+      .eq('wedding_id', wedding.id).order('sort_order'),
   ])
+  if (items.error || accounts.error) throw new Error((items.error ?? accounts.error)!.message)
   const site = process.env.NEXT_PUBLIC_APP_URL ?? 'https://nemiplanner.xyz'
   return {
     ...names,
@@ -28,7 +30,10 @@ export async function thankYouContent(
     coverImageUrl: wedding.cover_image_url,
     dressCode: wedding.dress_code,
     momentsUrl: entitlements.hasMoments ? `${site}/${wedding.slug}?tab=moments` : null,
-    registryUrl: (items.count ?? 0) + (accounts.count ?? 0) > 0 ? `${site}/${wedding.slug}/registry` : null,
+    registryUrl: (items.count ?? 0) > 0 ? `${site}/${wedding.slug}/registry` : null,
+    accounts: (accounts.data ?? [])
+      .filter(a => a.account_number)
+      .map(a => ({ bankName: a.bank_name ?? '', accountNumber: a.account_number, accountName: a.account_name ?? '', currency: a.currency })),
   }
 }
 
