@@ -24,7 +24,7 @@ export default async function WeddingPage({
   searchParams,
 }: {
   params: { slug: string }
-  searchParams: { rsvp?: string }
+  searchParams: { rsvp?: string; tab?: string }
 }) {
   const supabase = createClient()
   const { data: wedding } = await supabase
@@ -90,6 +90,7 @@ export default async function WeddingPage({
       registryRemaining={registryRemaining}
       confirmed={confirmed}
       justRsvpd={searchParams.rsvp === '1'}
+      openMoments={searchParams.tab === 'moments'}
       locations={(locationsResult.data ?? []) as WeddingLocation[]}
     />
   )

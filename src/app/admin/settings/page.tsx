@@ -5,6 +5,7 @@ import { getWeddingPlanInfo } from '@/lib/plans'
 import RsvpSettingsClient from './RsvpSettingsClient'
 import WishesVisibility from './WishesVisibility'
 import GiftReminders from './GiftReminders'
+import ThankYouEmails from './ThankYouEmails'
 import SectionGuide from '@/components/SectionGuide'
 import { Settings as SettingsIcon } from 'lucide-react'
 
@@ -49,6 +50,9 @@ export default async function SettingsPage() {
   // Read on its own so the page still loads before migration 029 has been run
   const reminders = await supabase.from('weddings').select('gift_reminders').eq('id', wedding.id).single()
   const remindersOn = (reminders.data as { gift_reminders?: boolean } | null)?.gift_reminders
+  // Same for migration 030
+  const thanks = await supabase.from('weddings').select('thank_you_emails').eq('id', wedding.id).single()
+  const thanksOn = (thanks.data as { thank_you_emails?: boolean } | null)?.thank_you_emails
 
   return (
     <div className="space-y-6">
@@ -107,6 +111,12 @@ export default async function SettingsPage() {
       {remindersOn !== undefined && (
         <div className="bg-white rounded-2xl border border-rose-50 shadow-sm p-6">
           <GiftReminders weddingId={wedding.id} initialOn={remindersOn} />
+        </div>
+      )}
+
+      {thanksOn !== undefined && (
+        <div className="bg-white rounded-2xl border border-rose-50 shadow-sm p-6">
+          <ThankYouEmails weddingId={wedding.id} initialOn={thanksOn} />
         </div>
       )}
 
