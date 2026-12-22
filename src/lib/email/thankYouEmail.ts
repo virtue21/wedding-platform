@@ -10,6 +10,8 @@ export interface ThankYouData {
   momentsUrl?:   string | null
   /** Registry, shown only when the couple has one. */
   registryUrl?:  string | null
+  /** The couple's bank accounts, for guests who would rather send cash. */
+  accounts?:     { bankName: string; accountNumber: string; accountName: string; currency?: string }[]
   coverImageUrl?: string | null
   dressCode?:    string | null
   assetBaseUrl?: string
@@ -23,6 +25,7 @@ const SANS  = `'Helvetica Neue',Helvetica,Arial,sans-serif`
 
 export function buildThankYouEmail(data: ThankYouData): string {
   const { guestName, brideName, groomName, weddingDate, momentsUrl, registryUrl, coverImageUrl } = data
+  const accounts = data.accounts ?? []
   const base = (data.assetBaseUrl ?? 'https://nemiplanner.xyz').replace(/\/$/, '')
   const p = paletteFromDressCode(data.dressCode)
   const ink = '#2b2420'
@@ -30,7 +33,6 @@ export function buildThankYouEmail(data: ThankYouData): string {
   const paper = '#fffdf9'
   const hair = mix(p.accent, 0.65)
   const backdrop = mix(p.accent, 0.8)
-  const tint = mix(p.accent, 0.92)
   const art = (kind: string) => `${base}/api/email-art/${kind}?c=${p.accent.slice(1)}&v=2`
   const date = new Date(weddingDate + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -43,15 +45,19 @@ export function buildThankYouEmail(data: ThankYouData): string {
       </tr>
     </table>`
 
-  const label = (text: string) =>
-    `<p style="margin:0 0 14px;font-family:${SANS};font-size:10px;font-weight:700;letter-spacing:0.22em;text-transform:uppercase;color:${p.accent};">${text}</p>`
-
   const btn = (href: string, text: string, filled: boolean) => `
     <a href="${esc(href)}" style="display:inline-block;padding:13px 28px;border-radius:999px;
        font-family:${SANS};font-size:13px;font-weight:600;letter-spacing:0.06em;text-decoration:none;
        ${filled
          ? `background:${p.accent};color:${p.onAccent};border:1px solid ${p.accent};`
          : `background:transparent;color:${p.accent};border:1px solid ${p.accent};`}">${text}</a>`
+
+  const accountBlocks = accounts.map((a, i) => `
+    <div style="padding:${i ? '18px' : '0'} 0 0;">
+      <p style="margin:0;font-family:${SANS};font-size:13px;color:${muted};">${esc(a.bankName)}${a.currency ? ` &middot; ${esc(a.currency)}` : ''}</p>
+      <p style="margin:6px 0;font-family:${SERIF};font-size:26px;letter-spacing:0.08em;color:${ink};">${esc(a.accountNumber)}</p>
+      <p style="margin:0;font-family:${SANS};font-size:13px;color:${ink};">${esc(a.accountName)}</p>
+    </div>`).join('')
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -85,31 +91,29 @@ export function buildThankYouEmail(data: ThankYouData): string {
               ${ornament}
               <p style="margin:26px 0 8px;font-family:${SERIF};font-style:italic;font-size:20px;color:${ink};">Dear ${esc(guestName)},</p>
               <p style="margin:0;font-family:${SANS};font-size:14px;line-height:1.8;color:${muted};">
-                Thank you for celebrating with us. Having you there made our day even more special, and we are so grateful for your love, your time and your kind wishes.
+                Thank you for celebrating with us. Having you there made our day even more special.
               </p>
             </td></tr>
 
             ${momentsUrl ? `
-            <tr><td style="padding:30px 28px 30px;background:${tint};border-top:1px solid ${hair};text-align:center;">
-              ${label('Share the moments')}
-              <p style="margin:0 0 20px;font-family:${SANS};font-size:14px;line-height:1.8;color:${muted};">
-                Did you take photos or videos of us on the day? We would love to see the day through your eyes. Add your favourite moments to our wedding page.
+            <tr><td style="padding:26px 28px;border-top:1px solid ${hair};text-align:center;">
+              <p style="margin:0 0 16px;font-family:${SANS};font-size:14px;line-height:1.8;color:${muted};">
+                Took photos or videos on the day? We would love to see them.
               </p>
               <p style="margin:0;">${btn(momentsUrl, 'Add your moments', true)}</p>
             </td></tr>` : ''}
 
-            ${registryUrl ? `
-            <tr><td style="padding:30px 28px 30px;border-top:1px solid ${hair};text-align:center;">
-              ${label('Our registry is still open')}
-              <p style="margin:0 0 20px;font-family:${SANS};font-size:14px;line-height:1.8;color:${muted};">
-                If you have not had the chance to send a gift yet, or you picked something from the registry and have not completed it, you can still do so here. Thank you for thinking of us.
+            ${registryUrl || accounts.length ? `
+            <tr><td style="padding:26px 28px;border-top:1px solid ${hair};text-align:center;">
+              <p style="margin:0 0 16px;font-family:${SANS};font-size:14px;line-height:1.8;color:${muted};">
+                ${registryUrl ? 'Still thinking of a gift? Our registry is open.' : 'Still thinking of a gift? You can send it to:'}
               </p>
-              <p style="margin:0;">${btn(registryUrl, 'View the registry', false)}</p>
+              ${registryUrl ? `<p style="margin:0;">${btn(registryUrl, 'View the registry', false)}</p>` : ''}
+              ${accounts.length ? `<div style="margin-top:${registryUrl ? '22px' : '0'};">${accountBlocks}</div>` : ''}
             </td></tr>` : ''}
 
-            <tr><td style="padding:32px 28px 34px;border-top:1px solid ${hair};text-align:center;">
-              ${ornament}
-              <p style="margin:20px 0 0;font-family:${SERIF};font-style:italic;font-size:20px;line-height:1.6;color:${p.accent};">
+            <tr><td style="padding:26px 28px 30px;border-top:1px solid ${hair};text-align:center;">
+              <p style="margin:0;font-family:${SERIF};font-style:italic;font-size:20px;line-height:1.6;color:${p.accent};">
                 With all our love,<br />${esc(brideName)} &amp; ${esc(groomName)}
               </p>
             </td></tr>
