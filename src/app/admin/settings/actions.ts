@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { myWeddingId } from '@/lib/myWedding'
 import { getWeddingPlanInfo } from '@/lib/plans'
+import { getWeddingEntitlements } from '@/lib/subscription'
 
 export async function saveRsvpSettings(weddingId: string, enabled: boolean, limit: number | null, deadline: string | null) {
   const supabase = createClient()
@@ -34,6 +35,8 @@ export async function saveWishesVisibility(weddingId: string, isPublic: boolean)
 export async function saveGiftReminders(weddingId: string, on: boolean): Promise<boolean> {
   const supabase = createClient()
   if ((await myWeddingId(supabase)) !== weddingId) return false
+  // Turning off is always allowed; turning on needs a plan that includes it
+  if (on && !(await getWeddingEntitlements(weddingId)).hasGiftReminders) return false
 
   const { error } = await supabase.from('weddings').update({ gift_reminders: on } as never).eq('id', weddingId)
   revalidatePath('/admin/settings')
@@ -43,6 +46,7 @@ export async function saveGiftReminders(weddingId: string, on: boolean): Promise
 export async function saveThankYouEmails(weddingId: string, on: boolean): Promise<boolean> {
   const supabase = createClient()
   if ((await myWeddingId(supabase)) !== weddingId) return false
+  if (on && !(await getWeddingEntitlements(weddingId)).hasThankYouEmails) return false
 
   const { error } = await supabase.from('weddings').update({ thank_you_emails: on } as never).eq('id', weddingId)
   revalidatePath('/admin/settings')

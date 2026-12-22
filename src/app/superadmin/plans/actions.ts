@@ -39,6 +39,8 @@ export async function updatePlan(id: string, data: {
   has_moments: boolean
   moments_upload_cap: number | null
   has_story_images: boolean
+  has_gift_reminders: boolean
+  has_thank_you_emails: boolean
 }) {
   await assertSuperadmin()
   const sb = serviceClient()

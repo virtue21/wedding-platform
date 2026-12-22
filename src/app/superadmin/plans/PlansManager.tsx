@@ -13,6 +13,8 @@ type EditState = {
   has_moments: boolean
   moments_upload_cap: string
   has_story_images: boolean
+  has_gift_reminders: boolean
+  has_thank_you_emails: boolean
 }
 
 function planToEdit(plan: Plan): EditState {
@@ -25,6 +27,8 @@ function planToEdit(plan: Plan): EditState {
     has_moments: plan.has_moments,
     moments_upload_cap: plan.moments_upload_cap != null ? String(plan.moments_upload_cap) : '',
     has_story_images: plan.has_story_images,
+    has_gift_reminders: plan.has_gift_reminders,
+    has_thank_you_emails: plan.has_thank_you_emails,
   }
 }
 
@@ -49,6 +53,8 @@ function PlanCard({ plan }: { plan: Plan }) {
       has_moments: form.has_moments,
       moments_upload_cap: form.moments_upload_cap ? parseInt(form.moments_upload_cap) : null,
       has_story_images: form.has_story_images,
+      has_gift_reminders: form.has_gift_reminders,
+      has_thank_you_emails: form.has_thank_you_emails,
     })
     setSaving(false)
     setEditing(false)
@@ -176,6 +182,34 @@ function PlanCard({ plan }: { plan: Plan }) {
                 </span>
               </span>
             </label>
+            <label className="flex items-start gap-2 text-sm text-stone-600 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={form.has_gift_reminders}
+                onChange={e => handleField('has_gift_reminders', e.target.checked)}
+                className="rounded mt-0.5"
+              />
+              <span>
+                Gift reminder emails
+                <span className="block text-xs text-stone-400">
+                  Emails guests the registry and account details in the 5 days before the wedding.
+                </span>
+              </span>
+            </label>
+            <label className="flex items-start gap-2 text-sm text-stone-600 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={form.has_thank_you_emails}
+                onChange={e => handleField('has_thank_you_emails', e.target.checked)}
+                className="rounded mt-0.5"
+              />
+              <span>
+                Thank-you emails
+                <span className="block text-xs text-stone-400">
+                  Thanks guests after the wedding and invites them to add photos and visit the registry.
+                </span>
+              </span>
+            </label>
           </div>
           <div className="flex gap-2 pt-1">
             <button
@@ -201,6 +235,8 @@ function PlanCard({ plan }: { plan: Plan }) {
           <p>Moments: {plan.has_moments ? (plan.moments_upload_cap ? `${plan.moments_upload_cap} uploads` : 'Unlimited uploads') : 'No'}</p>
           <p>Photo sharing + Drive backup: {plan.has_moments ? 'Yes' : 'No'}</p>
           <p>AI story illustrations: {plan.has_story_images ? 'Yes' : 'No'}</p>
+          <p>Gift reminder emails: {plan.has_gift_reminders ? 'Yes' : 'No'}</p>
+          <p>Thank-you emails: {plan.has_thank_you_emails ? 'Yes' : 'No'}</p>
           <button
             onClick={() => setEditing(true)}
             className="mt-3 px-4 py-1.5 border border-stone-200 text-stone-500 text-xs font-medium rounded-lg hover:bg-stone-50 transition-colors"

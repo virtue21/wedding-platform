@@ -25,6 +25,8 @@ function planFeatureLines(plan: Plan): string[] {
   }
   if (plan.has_cover_image) lines.push('Cover image')
   if (plan.has_digital_iv) lines.push('Digital invite + QR code')
+  if (plan.has_gift_reminders) lines.push('Gift reminder emails to guests')
+  if (plan.has_thank_you_emails) lines.push('Thank-you emails to guests')
   return lines
 }
 
