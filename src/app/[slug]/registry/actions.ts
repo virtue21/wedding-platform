@@ -72,7 +72,7 @@ export async function submitReceipt(formData: FormData): Promise<ReceiptResult> 
     if (!item) return { ok: false, error: 'This gift is no longer on the registry.' }
   }
 
-  const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'image/heif': 'heif', 'application/pdf': 'pdf' }
+  const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' }
   const ext = EXT[file.type]
   if (!ext) return { ok: false, error: 'Please upload a photo (JPG, PNG, WEBP) or PDF of your receipt.' }
   const path = `${wedding_id}/${crypto.randomUUID()}.${ext}`
