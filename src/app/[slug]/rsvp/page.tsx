@@ -1,9 +1,12 @@
 import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
-import { submitRsvp } from './actions'
-import PhoneInput from './PhoneInput'
-import SideAndCategory from './SideAndCategory'
+import { cookies } from 'next/headers'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { readGuestCookie } from '@/lib/guestCookie'
+import { cancelRsvp, submitRsvp } from './actions'
+import RsvpForm, { type ExistingRsvp } from './RsvpForm'
+import CancelRsvp from './CancelRsvp'
 import RsvpPageTracker from './RsvpPageTracker'
 import type { WeddingRow, RelationshipCategory, RelationshipSubcategory } from '@/lib/supabase/database.types'
 import { getWeddingEntitlements } from '@/lib/subscription'
@@ -17,7 +20,7 @@ export default async function RsvpPage({
   searchParams,
 }: {
   params: { slug: string }
-  searchParams: { error?: string }
+  searchParams: { cancelled?: string; cancelfailed?: string }
 }) {
   const supabase = createClient()
 
@@ -58,6 +61,21 @@ export default async function RsvpPage({
   const groomCategories = (categories ?? []).filter(c => c.side === 'groom')
   const action = submitRsvp.bind(null, params.slug)
 
+  // A guest who already replied from this browser edits that reply. Without
+  // this, "Change your response" gave them a blank form that then rejected
+  // their own phone number as a duplicate.
+  const guestId = readGuestCookie(wedding.id)
+  let existing: ExistingRsvp | null = null
+  if (guestId) {
+    const { data } = await createAdminClient().from('guests')
+      .select('full_name, phone, email, side, category_id, subcategory_id')
+      .eq('id', guestId).eq('wedding_id', wedding.id).eq('is_removed', false).maybeSingle()
+    existing = data as ExistingRsvp | null
+  }
+  // Replied before signed cookies existed: we can greet them, not verify them
+  const repliedEarlier = !existing && !searchParams.cancelled && !!cookies().get(`nemi_guest_${wedding.id}`)?.value
+  const showForm = !closed || (closed === 'full' && !!existing)
+
   return (
     <div className="min-h-screen bg-[var(--g-bg)]">
       <RsvpPageTracker weddingSlug={params.slug} />
@@ -71,54 +89,46 @@ export default async function RsvpPage({
           <h1 className="font-serif text-3xl text-stone-800">
             {brideName} <span className="text-rose-400">&</span> {groomName}
           </h1>
-          <p className="text-stone-400 text-sm mt-1">We&apos;d love to have you there</p>
+          <p className="text-stone-400 text-sm mt-1">{existing ? 'You’re on the list. Change your details here.' : 'We’d love to have you there'}</p>
         </div>
 
-        {closed ? (
+        {searchParams.cancelled && (
+          <p role="status" className="mb-5 p-3.5 bg-emerald-50 border border-emerald-100 rounded-xl text-sm text-emerald-700">
+            You&apos;re off the guest list.{!closed && ' If your plans change, you can RSVP again below.'}
+          </p>
+        )}
+        {searchParams.cancelfailed && (
+          <p role="alert" className="mb-5 p-3.5 bg-red-50 border border-red-100 rounded-xl text-sm text-red-600">
+            We couldn&apos;t take you off the list. You&apos;re still down as attending, so please try again.
+          </p>
+        )}
+
+        {!showForm ? (
           <div className="bg-white rounded-3xl border border-rose-50 shadow-sm p-7 text-center">
-            <p className="text-3xl mb-3">🎊</p>
             <h2 className="font-serif text-xl text-stone-800 mb-2">RSVP is now closed</h2>
-            <p className="text-stone-400 text-sm leading-relaxed">
+            <p className="text-stone-600 text-sm leading-relaxed">
               {closed === 'full'
-                ? <>We&apos;re sorry — we&apos;ve reached our guest limit. We can&apos;t wait to celebrate with those who made it! 🎉</>
-                : <>We&apos;re sorry — the date for replies has passed. Please contact the couple if you still need to respond.</>}
+                ? <>The guest list is full. Please contact {brideName} or {groomName} if you think you should be on it.</>
+                : <>The date for replies has passed. Please contact {brideName} or {groomName} if you still need to respond.</>}
+            </p>
+          </div>
+        ) : repliedEarlier ? (
+          <div className="bg-white rounded-3xl border border-rose-50 shadow-sm p-7 text-center">
+            <h2 className="font-serif text-xl text-stone-800 mb-2">You&apos;ve already replied</h2>
+            <p className="text-stone-600 text-sm leading-relaxed">
+              You&apos;re on the guest list. To change your details, please message {brideName} or {groomName}, who can update them for you.
             </p>
           </div>
         ) : (
           <>
-            {searchParams.error && (
-              <div className="mb-5 p-3.5 bg-red-50 border border-red-100 rounded-xl text-sm text-red-600">
-                {searchParams.error}
-              </div>
-            )}
-
-            <div className="bg-white rounded-3xl border border-rose-50 shadow-sm p-7">
-              <form action={action} className="space-y-5">
-                <div>
-                  <label className="block text-xs font-medium text-stone-400 uppercase tracking-wide mb-1.5">Full Name <span className="text-rose-400">*</span></label>
-                  <input name="full_name" type="text" required maxLength={120} placeholder="Emeka Obi" className="input" />
-                </div>
-
-                <PhoneInput />
-
-                <div>
-                  <label className="block text-xs font-medium text-stone-400 uppercase tracking-wide mb-1.5">
-                    Email Address <span className="text-rose-400">*</span>
-                  </label>
-                  <input name="email" type="email" required maxLength={254} placeholder="emeka@example.com" className="input" />
-                </div>
-
-                <SideAndCategory
-                  brideCategories={brideCategories}
-                  groomCategories={groomCategories}
-                  subcategories={subcategories ?? []}
-                />
-
-                <button type="submit" className="w-full py-4 bg-rose-500 hover:bg-rose-600 text-white font-medium rounded-2xl transition-colors shadow-sm shadow-rose-200 mt-2">
-                  Confirm My Attendance 🎉
-                </button>
-              </form>
-            </div>
+            <RsvpForm
+              action={action}
+              brideCategories={brideCategories}
+              groomCategories={groomCategories}
+              subcategories={subcategories ?? []}
+              existing={existing}
+            />
+            {existing && <CancelRsvp action={cancelRsvp.bind(null, params.slug)} />}
           </>
         )}
       </div>

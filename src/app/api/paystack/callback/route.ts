@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
   if (!reference) return NextResponse.redirect(`${baseUrl}/admin/plans?error=missing_reference`)
 
   // Verify with Paystack
-  const res = await fetch(`https://api.paystack.co/transaction/verify/${reference}`, {
+  const res = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
     headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` },
   })
   const data = await res.json()

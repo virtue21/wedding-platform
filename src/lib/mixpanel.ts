@@ -1,39 +1,44 @@
-import mixpanel from 'mixpanel-browser'
+import type { OverridedMixpanel } from 'mixpanel-browser'
 
-let initialized = false
+// Loaded on its own after the page, not bundled into it: the library is
+// bigger than the landing page's own code, and most guests are on mobile data.
+let loading: Promise<OverridedMixpanel | null> | null = null
+
+function load(): Promise<OverridedMixpanel | null> {
+  if (loading) return loading
+  const token = process.env.NEXT_PUBLIC_MIXPANEL_TOKEN
+  if (typeof window === 'undefined' || !token || token === 'YOUR_TOKEN_HERE') return Promise.resolve(null)
+  loading = import('mixpanel-browser')
+    .then(({ default: mixpanel }) => {
+      mixpanel.init(token, {
+        debug: process.env.NODE_ENV === 'development',
+        track_pageview: false,
+        persistence: 'localStorage',
+      })
+      return mixpanel
+    })
+    .catch(() => { loading = null; return null })
+  return loading
+}
+
+/** Calls wait for the library and run in order. Failures stay silent. */
+function run(fn: (m: OverridedMixpanel) => void) {
+  load().then(m => { if (m) fn(m) }).catch(() => {})
+}
 
 export function initMixpanel() {
-  if (initialized || typeof window === 'undefined') return
-  const token = process.env.NEXT_PUBLIC_MIXPANEL_TOKEN
-  if (!token || token === 'YOUR_TOKEN_HERE') return
-  mixpanel.init(token, {
-    debug: process.env.NODE_ENV === 'development',
-    track_pageview: false,
-    persistence: 'localStorage',
-  })
-  initialized = true
+  void load()
 }
 
 export function track(event: string, properties?: Record<string, unknown>) {
-  if (typeof window === 'undefined') return
-  try {
-    initMixpanel()
-    mixpanel.track(event, properties)
-  } catch { /* fail silently */ }
+  // A click that leaves the page would otherwise cancel the request
+  run(m => m.track(event, properties, { transport: 'sendBeacon' }))
 }
 
 export function identify(userId: string) {
-  if (typeof window === 'undefined') return
-  try {
-    initMixpanel()
-    mixpanel.identify(userId)
-  } catch { /* fail silently */ }
+  run(m => m.identify(userId))
 }
 
 export function setUserProperties(properties: Record<string, unknown>) {
-  if (typeof window === 'undefined') return
-  try {
-    initMixpanel()
-    mixpanel.people.set(properties)
-  } catch { /* fail silently */ }
+  run(m => m.people.set(properties))
 }

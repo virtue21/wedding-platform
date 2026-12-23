@@ -151,7 +151,6 @@ export default function RegistryTabs({ weddingId, paymentMethods, items: initial
                       <ClaimButton
                         itemId={item.id}
                         itemName={item.name}
-                        sessionGuestId={sessionGuest?.id ?? null}
                         sessionGuestName={sessionGuest?.full_name ?? null}
                         sessionGuestPhone={sessionGuest?.phone ?? null}
                         isClaimed={isClaimed}

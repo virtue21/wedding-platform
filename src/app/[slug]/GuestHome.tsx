@@ -8,6 +8,8 @@ import { track } from '@/lib/mixpanel'
 import PhotoViewer, { ExpandButton } from '@/components/PhotoViewer'
 
 const TOAST_MS = 7000
+// Tagged so sign-ups that start on a couple's invite can be told apart
+const madeWithUrl = 'https://nemiplanner.xyz/?utm_source=invite&utm_medium=guest_page'
 
 /* ── line icons (replacing emoji) ─────────────────────────────────── */
 const stroke = { fill: 'none', stroke: '#fb7185', strokeWidth: 1.6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
@@ -312,7 +314,7 @@ export default function GuestHome({
             )}
           </div>
           <div style={{ fontSize: 13, lineHeight: 1.6, color: 'var(--g-text2)' }}>
-            Claimed gifts are held for 48 hours, and nobody else sees what you picked.
+            Once you claim a gift it&apos;s marked as taken, so nobody doubles up. Only {brideName} and {groomName} see who it&apos;s from.
           </div>
           <Link href={`/${slug}/registry`} style={{ ...ghostBtn, alignSelf: 'flex-start', padding: '10px 18px', fontSize: 14 }}>
             Browse the registry
@@ -343,11 +345,11 @@ export default function GuestHome({
         {/* Footer */}
         <div style={{ textAlign: 'center', padding: '12px 0 4px', borderTop: '1px solid var(--g-footer-line)' }}>
           <div className="font-serif" style={{ fontSize: 14, color: 'var(--g-text2)' }}>
-            Made with <a href="https://nemiplanner.xyz" style={{ color: '#e11d48', textDecoration: 'none' }}>NemiPlanner</a>
+            Made with <a href={madeWithUrl} style={{ color: '#e11d48', textDecoration: 'none' }}>NemiPlanner</a>
           </div>
-          <div style={{ fontSize: 12, lineHeight: 1.6, color: 'var(--g-muted)', paddingTop: 4 }}>
-            Plan your own wedding — nemiplanner.xyz
-          </div>
+          <a href={madeWithUrl} style={{ display: 'inline-block', fontSize: 13, lineHeight: 1.6, color: 'var(--g-text2)', padding: '6px 0', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+            Getting married too? Make your own page
+          </a>
         </div>
       </div>
     </div>

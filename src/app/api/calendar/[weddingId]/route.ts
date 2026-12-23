@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { getCoupleNames } from '@/lib/coupleNames'
 import { NextResponse } from 'next/server'
 
 // RFC 5545 text escaping for SUMMARY / LOCATION values.
@@ -18,17 +19,14 @@ export async function GET(
 
   if (!wedding) return new NextResponse('Not found', { status: 404 })
 
-  const { data: profile } = await supabase
-    .from('user_profiles')
-    .select('bride_name, groom_name')
-    .eq('id', wedding.user_id)
-    .single()
-
-  const brideName = profile?.bride_name ?? 'Bride'
-  const groomName = profile?.groom_name ?? 'Groom'
+  // Guests can't read user_profiles, so a direct query here put "Bride &
+  // Groom's Wedding" in every guest's calendar.
+  const { brideName, groomName } = await getCoupleNames(wedding.user_id)
 
   // Build .ics — all-day event
   const dateStr = wedding.wedding_date.replace(/-/g, '')
+  // DTEND is exclusive for all-day events: it must be the following day
+  const endStr = new Date(Date.parse(`${wedding.wedding_date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10).replace(/-/g, '')
   const summary  = `${brideName} & ${groomName}'s Wedding`
   const location = [wedding.venue_name, wedding.venue_address].filter(Boolean).join(', ')
   const now      = new Date().toISOString().replace(/[-:.]/g, '').slice(0, 15) + 'Z'
@@ -43,7 +41,7 @@ export async function GET(
     `UID:${params.weddingId}@nemiplanner.xyz`,
     `DTSTAMP:${now}`,
     `DTSTART;VALUE=DATE:${dateStr}`,
-    `DTEND;VALUE=DATE:${dateStr}`,
+    `DTEND;VALUE=DATE:${endStr}`,
     `SUMMARY:${icsText(summary)}`,
     location ? `LOCATION:${icsText(location)}` : '',
     'END:VEVENT',

@@ -12,15 +12,50 @@ function requestOrigin(): string | null {
   const proto = h.get('x-forwarded-proto') ?? (host.startsWith('localhost') ? 'http' : 'https')
   return `${proto}://${host}`
 }
-import { cookies } from 'next/headers'
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { WeddingRow, GuestRow } from '@/lib/supabase/database.types'
 import { sendInvitationEmail } from '@/lib/email/sendInvitation'
 import { getWeddingEntitlements } from '@/lib/subscription'
 import { getRsvpClosedReason } from '@/lib/rsvpStatus'
 import { getCoupleNames } from '@/lib/coupleNames'
+import { clearGuestCookies, readGuestCookie, setGuestCookies } from '@/lib/guestCookie'
 
-export async function submitRsvp(slug: string, formData: FormData) {
+export type RsvpState = { error: string | null; saved?: boolean }
+
+// A uuid that matches nobody, so .neq() excludes no one for a new guest
+const NO_GUEST = '00000000-0000-0000-0000-000000000000'
+
+/** The live RSVP this browser sent, proven by its signed cookie. */
+async function findOwnRsvp(supabase: ReturnType<typeof createAdminClient>, weddingId: string) {
+  const id = readGuestCookie(weddingId)
+  if (!id) return null
+  const { data } = await supabase.from('guests')
+    .select('id, category_id, subcategory_id, table_id')
+    .eq('id', id).eq('wedding_id', weddingId).eq('is_removed', false).maybeSingle()
+  return data
+}
+
+/** "I can't make it any more": takes the guest off the list and frees the seat. */
+export async function cancelRsvp(slug: string) {
+  const supabase = createAdminClient()
+  const { data: wedding } = await supabase.from('weddings').select('id').eq('slug', slug).maybeSingle()
+  if (!wedding) redirect(`/${slug}`)
+  const own = await findOwnRsvp(supabase, wedding.id)
+  if (own) {
+    const { error } = await supabase.from('guests')
+      .update({ is_removed: true, table_id: null }).eq('id', own.id).eq('wedding_id', wedding.id)
+    if (error) {
+      console.error('[RSVP cancel failed]', error)
+      redirect(`/${slug}/rsvp?cancelfailed=1`)
+    }
+    clearGuestCookies(wedding.id)
+  }
+  redirect(`/${slug}/rsvp?cancelled=1`)
+}
+
+// Problems are returned, not redirected to: a redirect reloads the page and
+// wipes everything the guest has typed.
+export async function submitRsvp(slug: string, _prev: RsvpState, formData: FormData): Promise<RsvpState> {
   // Guests aren't signed in and RLS (rightly) won't let the public read the
   // guests table, which also blocks insert…returning and the duplicate checks.
   // So this action uses the service role; every query below is scoped to the
@@ -43,7 +78,11 @@ export async function submitRsvp(slug: string, formData: FormData) {
 
   // Checked again here: the form may have been open since before RSVP closed.
   // The RSVP page shows the closed message itself.
-  if (await getRsvpClosedReason(wedding, guestCap)) {
+  const closed = await getRsvpClosedReason(wedding, guestCap)
+  // A guest changing their own reply already has a place, so a full list
+  // doesn't shut them out. A passed deadline does.
+  const existing = await findOwnRsvp(supabase, wedding.id)
+  if (closed === 'deadline' || (closed === 'full' && !existing)) {
     redirect(`/${slug}/rsvp`)
   }
 
@@ -56,12 +95,12 @@ export async function submitRsvp(slug: string, formData: FormData) {
   const parsedPhone = parsePhoneNumberFromString(rawPhone)
   const ngWrongLength = parsedPhone?.countryCallingCode === '234' && parsedPhone.nationalNumber.length !== 10
   if (!parsedPhone || !parsedPhone.isValid() || ngWrongLength) {
-    redirect(`/${slug}/rsvp?error=${encodeURIComponent('Please enter a valid phone number. Nigerian numbers have 10 digits after +234 (e.g. +234 801 234 5678).')}`)
+    return { error: 'Please enter a valid phone number. Nigerian numbers have 10 digits after +234 (e.g. +234 801 234 5678).' }
   }
   const phone = parsedPhone.number
   const email = ((formData.get('email') as string) || '').trim().toLowerCase() || null
-  if (email && email.length > 254) redirect(`/${slug}/rsvp?error=${encodeURIComponent('That email address is too long.')}`)
-  if (!email) redirect(`/${slug}/rsvp?error=${encodeURIComponent('Please enter your email address.')}`)
+  if (email && email.length > 254) return { error: 'That email address is too long.' }
+  if (!email) return { error: 'Please enter your email address.' }
 
   // ── Duplicate phone check ──────────────────────────────────────
   const { data: dupPhone } = await supabase
@@ -70,10 +109,12 @@ export async function submitRsvp(slug: string, formData: FormData) {
     .eq('wedding_id', wedding.id)
     .eq('phone', phone)
     .eq('is_removed', false)
-    .single() as { data: Pick<GuestRow, 'id'> | null }
+    .neq('id', existing?.id ?? NO_GUEST)
+    .limit(1)
+    .maybeSingle() as { data: Pick<GuestRow, 'id'> | null }
 
   if (dupPhone) {
-    redirect(`/${slug}/rsvp?error=${encodeURIComponent('This phone number or email has already been used to RSVP for this wedding. If that wasn’t you, please contact the couple.')}`)
+    return { error: 'This phone number or email has already been used to RSVP for this wedding. If that wasn’t you, please contact the couple.' }
   }
 
   // ── Duplicate email check (only if email provided) ─────────────
@@ -84,50 +125,68 @@ export async function submitRsvp(slug: string, formData: FormData) {
       .eq('wedding_id', wedding.id)
       .eq('email', email)
       .eq('is_removed', false)
-      .single() as { data: Pick<GuestRow, 'id'> | null }
+      .neq('id', existing?.id ?? NO_GUEST)
+      .limit(1)
+      .maybeSingle() as { data: Pick<GuestRow, 'id'> | null }
 
     if (dupEmail) {
-      redirect(`/${slug}/rsvp?error=${encodeURIComponent('This phone number or email has already been used to RSVP for this wedding. If that wasn’t you, please contact the couple.')}`)
+      return { error: 'This phone number or email has already been used to RSVP for this wedding. If that wasn’t you, please contact the couple.' }
     }
   }
 
   const full_name = ((formData.get('full_name') as string) ?? '').trim()
-  if (!full_name || full_name.length > 120) redirect(`/${slug}/rsvp?error=${encodeURIComponent('Please enter your full name (up to 120 characters).')}`)
+  if (!full_name || full_name.length > 120) return { error: 'Please enter your full name (up to 120 characters).' }
   const side = formData.get('side') as 'bride' | 'groom' | 'both'
+  if (!['bride', 'groom', 'both'].includes(side)) return { error: 'Please choose who you know: bride, groom or both.' }
   const category_id = formData.get('category_id') as string
   const subcategory_id = (formData.get('subcategory_id') as string | null) || null
 
   // The category (and sub-category) must belong to this wedding.
   const { data: cat } = await supabase.from('relationship_categories')
     .select('id').eq('id', category_id).eq('wedding_id', wedding.id).maybeSingle()
-  if (!cat) redirect(`/${slug}/rsvp?error=${encodeURIComponent('Please choose how you know the couple.')}`)
+  if (!cat) return { error: 'Please choose how you know the couple.' }
   if (subcategory_id) {
     const { data: sub } = await supabase.from('relationship_subcategories')
       .select('id').eq('id', subcategory_id).eq('category_id', category_id).maybeSingle()
-    if (!sub) redirect(`/${slug}/rsvp?error=${encodeURIComponent('Please choose how you know the couple.')}`)
+    if (!sub) return { error: 'Please choose how you know the couple.' }
   }
 
   // ── Auto-assign table based on category ───────────────────────
-  // Find a table linked to this category that still has capacity
-  const { data: matchingTable } = await supabase
-    .from('seat_tables')
-    .select('id, capacity')
-    .eq('wedding_id', wedding.id)
-    .eq('category_id', category_id)
-    .single()
-
-  let table_id: string | null = null
-  if (matchingTable) {
-    // Count current guests at this table
-    const { count } = await supabase
-      .from('guests')
-      .select('id', { count: 'exact', head: true })
-      .eq('table_id', matchingTable.id)
-      .eq('is_removed', false)
-
-    if ((count ?? 0) < matchingTable.capacity) {
-      table_id = matchingTable.id
+  // First table for this category with a free seat. A guest who is only
+  // correcting their details keeps the seat the couple gave them.
+  let table_id: string | null = existing?.table_id ?? null
+  if (!existing || existing.category_id !== category_id || existing.subcategory_id !== subcategory_id) {
+    table_id = null
+    const { data: tables } = await supabase
+      .from('seat_tables')
+      .select('id, capacity, subcategory_id')
+      .eq('wedding_id', wedding.id)
+      .eq('category_id', category_id)
+      .order('sort_order')
+    for (const table of tables ?? []) {
+      // A table set aside for one sub-category is only for those guests
+      if (table.subcategory_id && table.subcategory_id !== subcategory_id) continue
+      const { count } = await supabase
+        .from('guests')
+        .select('id', { count: 'exact', head: true })
+        .eq('table_id', table.id)
+        .eq('is_removed', false)
+      if ((count ?? 0) < table.capacity) { table_id = table.id; break }
     }
+  }
+
+  if (existing) {
+    const { error: updateError } = await supabase
+      .from('guests')
+      .update({ full_name, phone, email, side, category_id, subcategory_id, table_id })
+      .eq('id', existing.id)
+      .eq('wedding_id', wedding.id)
+    if (updateError) {
+      console.error('[RSVP update failed]', updateError)
+      return { error: 'Your changes were not saved. Please try again.' }
+    }
+    // Not a redirect: Next ignores one that only changes this page's query
+    return { error: null, saved: true }
   }
 
   const { data: guest, error } = await supabase
@@ -141,7 +200,7 @@ export async function submitRsvp(slug: string, formData: FormData) {
     // Outside production, show the real cause so failures can be diagnosed.
     const detail = process.env.VERCEL_ENV !== 'production' && error
       ? ` (${(error as { message?: string }).message ?? 'unknown'})` : ''
-    redirect(`/${slug}/rsvp?error=${encodeURIComponent('Something went wrong. Please try again.' + detail)}`)
+    return { error: 'Something went wrong. Please try again.' + detail }
   }
 
   // ── Send invitation email if guest provided their email ────────
@@ -178,11 +237,7 @@ export async function submitRsvp(slug: string, formData: FormData) {
 
   // Remember this guest so the invite page can greet them on a later visit
   // rather than asking them to RSVP again.
-  cookies().set(`nemi_guest_${wedding.id}`, guest.id, {
-    maxAge: 60 * 60 * 24 * 365,
-    sameSite: 'lax',
-    path: '/',
-  })
+  setGuestCookies(wedding.id, guest.id)
 
   // Home reads the guest cookie set above and shows the confirmed state
   // (green banner, "Change your response") — no separate thank-you page.
