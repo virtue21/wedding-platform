@@ -15,11 +15,9 @@ export default function SignupForm() {
     }
   }
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    const form = e.currentTarget
-    const bride_name = (form.elements.namedItem('bride_name') as HTMLInputElement)?.value ?? ''
-    const groom_name = (form.elements.namedItem('groom_name') as HTMLInputElement)?.value ?? ''
-    track('signup_completed', { bride_name, groom_name })
+  // Couples' names are personal data and stay out of analytics
+  function handleSubmit() {
+    track('signup_completed')
   }
 
   return (
@@ -50,7 +48,7 @@ export default function SignupForm() {
         <label className="block text-xs font-medium text-stone-500 mb-1.5 uppercase tracking-wide">
           Password
         </label>
-        <PasswordInput name="password" required minLength={6} placeholder="At least 6 characters" autoComplete="new-password" />
+        <PasswordInput name="password" required minLength={8} placeholder="At least 8 characters" autoComplete="new-password" />
       </div>
 
       <button type="submit" className="w-full py-3.5 bg-rose-500 hover:bg-rose-600 text-white text-sm font-semibold rounded-xl transition-colors mt-2 shadow-lg shadow-rose-200">

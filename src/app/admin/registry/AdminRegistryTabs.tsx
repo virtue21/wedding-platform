@@ -107,8 +107,12 @@ function ReceiptRow({ receipt }: { receipt: CashGiftReceipt }) {
         title="View full receipt"
         className="shrink-0 w-14 h-14 rounded-xl overflow-hidden bg-stone-100 border border-stone-200 hover:opacity-80 transition-opacity"
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={receipt.receipt_url} alt="Receipt" className="w-full h-full object-cover" />
+        {/\.pdf(\?|$)/i.test(receipt.receipt_url) ? (
+          <span className="w-full h-full flex items-center justify-center text-xs font-semibold text-stone-500">PDF</span>
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={receipt.receipt_url} alt="Receipt" className="w-full h-full object-cover" />
+        )}
       </a>
 
       <div className="flex-1 min-w-0">

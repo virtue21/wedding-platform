@@ -1,6 +1,7 @@
 import { trustedOrigin } from '@/lib/appOrigin'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 
 // Per-instance memory of recent checkouts (best effort; serverless instances
 // are reused for bursts, which is exactly when double-clicks happen).
@@ -92,12 +93,14 @@ export async function POST(req: NextRequest) {
   // sourced from Paystack's own verified metadata — this row is only for
   // the "Incomplete" tracking stat on a first-time subscribe.
   if (!activeSub) {
-    await supabase.from('wedding_subscriptions').upsert({
+    // Service role: couples can read their subscription but never write it.
+    const { error: pendingError } = await createAdminClient().from('wedding_subscriptions').upsert({
       wedding_id: wedding.id,
       plan_id: plan.id,
       paystack_reference: reference,
       status: 'pending',
     }, { onConflict: 'wedding_id' })
+    if (pendingError) console.error('[Paystack initialize] could not record checkout:', pendingError.message)
   }
 
   recentCheckouts.set(key, { url: data.data.authorization_url, at: Date.now() })

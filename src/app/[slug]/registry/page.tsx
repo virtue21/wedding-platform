@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { readGuestCookie } from '@/lib/guestCookie'
 import RegistryTabs from './RegistryTabs'
 import RegistryViewTracker from './RegistryViewTracker'
 import type { WeddingRow, RegistryItem, Guest, WeddingPaymentMethod } from '@/lib/supabase/database.types'
@@ -11,10 +12,8 @@ export const dynamic = 'force-dynamic'
 
 export default async function RegistryPage({
   params,
-  searchParams,
 }: {
   params: { slug: string }
-  searchParams: { guest_id?: string }
 }) {
   const supabase = createClient()
 
@@ -44,14 +43,17 @@ export default async function RegistryPage({
 
   const paymentMethods: WeddingPaymentMethod[] = rawMethods ?? []
 
+  // A guest who RSVP'd from this browser gets their name and phone filled in
   let sessionGuest: Pick<Guest, 'id' | 'full_name' | 'phone'> | null = null
-  if (searchParams.guest_id) {
-    const { data } = await supabase
+  const guestId = readGuestCookie(wedding.id)
+  if (guestId) {
+    const { data } = await createAdminClient()
       .from('guests')
       .select('id, full_name, phone')
-      .eq('id', searchParams.guest_id)
+      .eq('id', guestId)
       .eq('wedding_id', wedding.id)
-      .single() as { data: Pick<Guest, 'id' | 'full_name' | 'phone'> | null }
+      .eq('is_removed', false)
+      .maybeSingle()
     sessionGuest = data
   }
 

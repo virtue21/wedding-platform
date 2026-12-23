@@ -36,6 +36,7 @@ export default function PasswordInput({
   return (
     <div className="relative">
       <input
+        id={name}
         name={name}
         type={visible ? 'text' : 'password'}
         required={required}

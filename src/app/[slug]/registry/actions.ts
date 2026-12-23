@@ -1,7 +1,7 @@
 'use server'
 
-import { createClient } from '@/lib/supabase/server'
-import { createClient as createServiceClient } from '@supabase/supabase-js'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { readGuestCookie } from '@/lib/guestCookie'
 
 export type ClaimResult =
   | { ok: true }
@@ -11,15 +11,23 @@ export async function claimGift(
   itemId: string,
   guestName: string,
   guestPhone: string | null,
-  guestId: string | null,
 ): Promise<ClaimResult> {
-  const supabase = createClient()
+  const name = (guestName ?? '').trim()
+  const phone = (guestPhone ?? '').trim() || null
+  if (!name || name.length > 120 || (phone?.length ?? 0) > 32) {
+    return { ok: false, error: 'Please enter your name (up to 120 characters).' }
+  }
+
+  const supabase = createAdminClient()
+  const { data: item } = await supabase.from('registry_items').select('wedding_id').eq('id', itemId).maybeSingle()
+  if (!item) return { ok: false, error: 'This gift is no longer on the registry.' }
 
   const { error } = await supabase.rpc('claim_gift', {
     item_id: itemId,
-    claimer_name: guestName,
-    claimer_phone: guestPhone,
-    p_guest_id: guestId,
+    claimer_name: name,
+    claimer_phone: phone ?? undefined,
+    // Linked from this browser's own RSVP, never from an id the page sends
+    p_guest_id: readGuestCookie(item.wedding_id) ?? undefined,
   })
 
   if (error) {
@@ -37,11 +45,8 @@ export type ReceiptResult =
   | { ok: false; error: string }
 
 export async function submitReceipt(formData: FormData): Promise<ReceiptResult> {
-  // Use service role so unauthenticated guests can upload
-  const supabase = createServiceClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  )
+  // Service role so guests, who aren't signed in, can upload
+  const supabase = createAdminClient()
 
   const wedding_id = formData.get('wedding_id') as string
   const registry_item_id = (formData.get('registry_item_id') as string) || null
@@ -58,10 +63,19 @@ export async function submitReceipt(formData: FormData): Promise<ReceiptResult> 
   if (!file || file.size === 0) return { ok: false, error: 'Please attach your receipt screenshot.' }
   if (file.size > 5 * 1024 * 1024) return { ok: false, error: 'File must be under 5 MB.' }
 
+  // Both ids come from the page, so check they belong together
+  const { data: wedding } = await supabase.from('weddings').select('id').eq('id', wedding_id).maybeSingle()
+  if (!wedding) return { ok: false, error: 'We could not find this wedding. Please reload the page.' }
+  if (registry_item_id) {
+    const { data: item } = await supabase.from('registry_items')
+      .select('id').eq('id', registry_item_id).eq('wedding_id', wedding_id).maybeSingle()
+    if (!item) return { ok: false, error: 'This gift is no longer on the registry.' }
+  }
+
   const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'image/heif': 'heif', 'application/pdf': 'pdf' }
   const ext = EXT[file.type]
   if (!ext) return { ok: false, error: 'Please upload a photo (JPG, PNG, WEBP) or PDF of your receipt.' }
-  const path = `${wedding_id}/${Date.now()}.${ext}`
+  const path = `${wedding_id}/${crypto.randomUUID()}.${ext}`
 
   const { error: uploadErr } = await supabase.storage
     .from('cash-receipts')

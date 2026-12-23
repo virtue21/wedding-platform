@@ -7,8 +7,7 @@ import { track } from '@/lib/mixpanel'
 type Props = {
   itemId: string
   itemName: string
-  /** Passed from URL param after RSVP — skips the name/phone prompt */
-  sessionGuestId: string | null
+  /** From this guest's own RSVP, if they sent one. Pre-fills the form. */
   sessionGuestName: string | null
   sessionGuestPhone: string | null
   isClaimed: boolean
@@ -18,7 +17,6 @@ type Props = {
 export default function ClaimButton({
   itemId,
   itemName,
-  sessionGuestId,
   sessionGuestName,
   sessionGuestPhone,
   isClaimed,
@@ -26,8 +24,8 @@ export default function ClaimButton({
 }: Props) {
   const [state, setState] = useState<'idle' | 'prompt' | 'done' | 'error'>('idle')
   const [errorMsg, setErrorMsg] = useState('')
-  const [name, setName] = useState('')
-  const [phone, setPhone] = useState('')
+  const [name, setName] = useState(sessionGuestName ?? '')
+  const [phone, setPhone] = useState(sessionGuestPhone ?? '')
   const [isPending, startTransition] = useTransition()
 
   if (isClaimed) {
@@ -36,24 +34,11 @@ export default function ClaimButton({
     )
   }
 
-  function handleClick() {
-    if (sessionGuestId) {
-      // Session guest — claim immediately
-      startTransition(async () => {
-        const result = await claimGift(itemId, sessionGuestName!, sessionGuestPhone, sessionGuestId)
-        if (result.ok) { setState('done'); onClaimed?.(); track('gift_claimed', { item_name: itemName, fulfillment_type: 'physical' }) }
-        else { setErrorMsg(result.error); setState('error') }
-      })
-    } else {
-      setState('prompt')
-    }
-  }
-
   function handlePromptSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!name.trim()) return
     startTransition(async () => {
-      const result = await claimGift(itemId, name.trim(), phone.trim() || null, null)
+      const result = await claimGift(itemId, name.trim(), phone.trim() || null)
       if (result.ok) { setState('done'); onClaimed?.(); track('gift_claimed', { item_name: itemName, fulfillment_type: 'physical' }) }
       else { setErrorMsg(result.error); setState('error') }
     })
@@ -72,6 +57,7 @@ export default function ClaimButton({
       <form onSubmit={handlePromptSubmit} className="space-y-2 pt-1">
         <input
           type="text"
+          aria-label="Your name"
           placeholder="Your name"
           maxLength={120}
           value={name}
@@ -81,6 +67,7 @@ export default function ClaimButton({
         />
         <input
           type="tel"
+          aria-label="Phone (optional)"
           placeholder="Phone (optional)"
           maxLength={32}
           value={phone}
@@ -109,11 +96,10 @@ export default function ClaimButton({
 
   return (
     <button
-      onClick={handleClick}
-      disabled={isPending}
+      onClick={() => setState('prompt')}
       className="text-xs font-medium text-stone-700 hover:text-stone-900 underline underline-offset-2 transition-colors disabled:opacity-50"
     >
-      {isPending ? 'Claiming…' : "I'll get this 🎁"}
+      I&apos;ll get this 🎁
     </button>
   )
 }

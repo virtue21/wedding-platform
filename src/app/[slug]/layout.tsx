@@ -33,6 +33,8 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   return {
     title: names,
     description,
+    // Private invite: never list it, even if someone links to it publicly
+    robots: { index: false, follow: false },
     openGraph: { title, description, url, siteName: names, type: 'website', ...(images ? { images } : {}) },
     twitter: { card: 'summary_large_image', title, description, ...(images ? { images: images.map(i => i.url) } : {}) },
   }

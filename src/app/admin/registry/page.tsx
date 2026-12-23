@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import AdminRegistryTabs from './AdminRegistryTabs'
 import SectionGuide from '@/components/SectionGuide'
 import { Gift, TriangleAlert } from 'lucide-react'
@@ -67,6 +68,19 @@ export default async function RegistryPage() {
   const itemCount = (itemsResult.data ?? []).length
   const atRegistryCap = registryCap !== null && itemCount >= registryCap
 
+  // Receipts show guests' bank details, so the bucket is private. Rows come
+  // from the couple's own RLS-scoped query above; each gets a one-hour link.
+  const receipts = (receiptsResult.data ?? []) as CashGiftReceipt[]
+  const pathOf = (url: string) => decodeURIComponent(url.split('/cash-receipts/')[1]?.split('?')[0] ?? '')
+  const paths = receipts.map(r => pathOf(r.receipt_url)).filter(p => p.startsWith(`${wedding.id}/`))
+  const signed = new Map<string, string>()
+  if (paths.length) {
+    const { data, error } = await createAdminClient().storage.from('cash-receipts').createSignedUrls(paths, 3600)
+    if (error) console.error('[registry] could not sign receipt links:', error.message)
+    for (const s of data ?? []) if (s.path && s.signedUrl) signed.set(s.path, s.signedUrl)
+  }
+  const receiptsWithLinks = receipts.map(r => ({ ...r, receipt_url: signed.get(pathOf(r.receipt_url)) ?? r.receipt_url }))
+
   return (
     <div className="space-y-6">
       <div>
@@ -91,7 +105,7 @@ export default async function RegistryPage() {
 
       <AdminRegistryTabs
         items={(itemsResult.data ?? []) as ItemWithClaims[]}
-        receipts={(receiptsResult.data ?? []) as CashGiftReceipt[]}
+        receipts={receiptsWithLinks}
         atRegistryCap={atRegistryCap}
         registryCap={registryCap}
         availableCurrencies={availableCurrencies}

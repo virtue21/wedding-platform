@@ -1,5 +1,17 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  poweredByHeader: false,
+  async headers() {
+    return [{
+      source: '/:path*',
+      headers: [
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+        // Other sites can't put the dashboard or a couple's bank details in a frame
+        { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+      ],
+    }]
+  },
   images: {
     remotePatterns: [
       {
