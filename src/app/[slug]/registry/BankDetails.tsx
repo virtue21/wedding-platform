@@ -291,7 +291,7 @@ export default function BankDetails({ weddingId, paymentMethods, itemId, price, 
                 : <div className="text-center p-4"><p className="text-2xl mb-1">📎</p><p className="text-xs text-stone-400">Tap to attach screenshot</p><p className="text-xs text-stone-300 mt-0.5">JPG, PNG · max 5 MB</p></div>
               }
             </div>
-            <input ref={fileRef} name="receipt" type="file" accept="image/*" required className="hidden" onChange={handleFile} />
+            <input ref={fileRef} name="receipt" type="file" accept="image/jpeg,image/png,image/webp" required className="hidden" onChange={handleFile} />
           </div>
 
           <div>
