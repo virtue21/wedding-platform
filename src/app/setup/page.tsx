@@ -1,3 +1,4 @@
+import { safeMessage } from '@/lib/safeMessage'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import AdminShell from '@/app/admin/AdminShell'
@@ -59,9 +60,9 @@ export default async function SetupPage({
       </div>
 
       <div className="space-y-6">
-        {searchParams.error && (
+        {safeMessage(searchParams.error) && (
           <div className="p-4 bg-red-50 border border-red-100 rounded-2xl text-sm text-red-700">
-            {searchParams.error}
+            {safeMessage(searchParams.error)}
           </div>
         )}
         {searchParams.saved && (

@@ -85,6 +85,11 @@ export default function SiteFooter({ variant = 'guest' }: { variant?: 'guest' | 
           </>
         )}
         <SocialRow />
+        <p className="text-xs text-stone-500">
+          <a href="/privacy" className="underline underline-offset-2">Privacy</a>
+          {' · '}
+          <a href="/terms" className="underline underline-offset-2">Terms</a>
+        </p>
         <p className="text-[11px] text-stone-300">NemiPlanner &copy; {new Date().getFullYear()}</p>
       </div>
     </footer>

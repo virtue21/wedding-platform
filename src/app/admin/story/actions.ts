@@ -25,7 +25,7 @@ export async function saveStory(input: {
     .eq('user_id', user.id)
     .select('slug')
     .single()
-  if (error) return { error: error.message }
+  if (error) return { error: 'Could not save your story. Please try again.' }
   revalidatePath('/admin/story')
   if (wedding?.slug) revalidatePath(`/${wedding.slug}`)
   return {}

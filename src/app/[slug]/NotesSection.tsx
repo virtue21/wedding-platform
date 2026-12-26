@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { postWish } from './guestActions'
 import type { WeddingNote } from '@/lib/supabase/database.types'
 
 type Props = {
@@ -26,24 +26,13 @@ export default function NotesSection({ weddingId, initialNotes, wishesPublic = t
     }
     setSubmitting(true)
     setError('')
-    const sb = createClient()
-    const { error: insertError } = await sb
-      .from('wedding_notes')
-      .insert({ wedding_id: weddingId, author_name: authorName.trim(), message: message.trim() })
-    if (insertError) {
-      setError('Failed to post. Try again.')
+    const result = await postWish(weddingId, authorName, message).catch(() => ({ error: 'Failed to post. Try again.', notes: undefined }))
+    if (result.error) {
+      setError(result.error)
       setSubmitting(false)
       return
     }
-    if (wishesPublic) {
-      const { data } = await sb
-        .from('wedding_notes')
-        .select('*')
-        .eq('wedding_id', weddingId)
-        .order('created_at', { ascending: false })
-        .limit(50)
-      setNotes(data ?? [])
-    }
+    if (result.notes) setNotes(result.notes)
     setPosted(true)
     setAuthorName('')
     setMessage('')

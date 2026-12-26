@@ -42,6 +42,11 @@ export async function POST(req: NextRequest) {
     if (mirrored.has(photo.id) || Date.now() - new Date(photo.created_at).getTime() > FRESH_MS) {
       return NextResponse.json({ ok: false, error: 'not_eligible' }, { status: 409 })
     }
+    // Only ever fetch from this wedding's own storage folder
+    const ownFolder = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/wedding-moments/${photo.wedding_id}/`
+    if (!photo.photo_url.startsWith(ownFolder) || photo.photo_url.slice(ownFolder.length).includes('..')) {
+      return NextResponse.json({ ok: false, error: 'not_eligible' }, { status: 409 })
+    }
     mirrored.add(photo.id)
 
     const { data: wedding } = await sb

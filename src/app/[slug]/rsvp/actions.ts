@@ -19,6 +19,7 @@ import { getWeddingEntitlements } from '@/lib/subscription'
 import { getRsvpClosedReason } from '@/lib/rsvpStatus'
 import { getCoupleNames } from '@/lib/coupleNames'
 import { clearGuestCookies, readGuestCookie, setGuestCookies } from '@/lib/guestCookie'
+import { TOO_MANY, clientIp, hasLink, passedCaptcha, withinLimit } from '@/lib/abuse'
 
 export type RsvpState = { error: string | null; saved?: boolean }
 
@@ -43,7 +44,7 @@ export async function cancelRsvp(slug: string) {
   const own = await findOwnRsvp(supabase, wedding.id)
   if (own) {
     const { error } = await supabase.from('guests')
-      .update({ is_removed: true, table_id: null }).eq('id', own.id).eq('wedding_id', wedding.id)
+      .update({ is_removed: true, table_id: null, cancelled_by_guest: true } as never).eq('id', own.id).eq('wedding_id', wedding.id)
     if (error) {
       console.error('[RSVP cancel failed]', error)
       redirect(`/${slug}/rsvp?cancelfailed=1`)
@@ -86,6 +87,12 @@ export async function submitRsvp(slug: string, _prev: RsvpState, formData: FormD
     redirect(`/${slug}/rsvp`)
   }
 
+  // Generous per address: many phones share one on mobile data or venue wifi
+  if (!(await withinLimit(`rsvp:${wedding.id}:${clientIp()}`, 30, 3600))) return { error: TOO_MANY }
+  if (!(await passedCaptcha(formData.get('cf-turnstile-response')))) {
+    return { error: 'Please complete the “I’m human” check and try again.' }
+  }
+
   const { brideName, groomName } = await getCoupleNames(wedding.user_id)
 
   const rawPhone = ((formData.get('phone') as string) || '').trim()
@@ -101,6 +108,14 @@ export async function submitRsvp(slug: string, _prev: RsvpState, formData: FormD
   const email = ((formData.get('email') as string) || '').trim().toLowerCase() || null
   if (email && email.length > 254) return { error: 'That email address is too long.' }
   if (!email) return { error: 'Please enter your email address.' }
+
+  // Guests the couple removed can't add themselves back
+  if (!existing) {
+    const { data: blocked } = await supabase.from('guests').select('id')
+      .eq('wedding_id', wedding.id).eq('phone', phone)
+      .eq('is_removed', true).eq('cancelled_by_guest' as never, false as never).limit(1)
+    if (blocked?.length) return { error: 'We can’t accept this reply online. Please contact the couple.' }
+  }
 
   // ── Duplicate phone check ──────────────────────────────────────
   const { data: dupPhone } = await supabase
@@ -136,6 +151,7 @@ export async function submitRsvp(slug: string, _prev: RsvpState, formData: FormD
 
   const full_name = ((formData.get('full_name') as string) ?? '').trim()
   if (!full_name || full_name.length > 120) return { error: 'Please enter your full name (up to 120 characters).' }
+  if (hasLink(full_name)) return { error: 'Please enter your name without web addresses.' }
   const side = formData.get('side') as 'bride' | 'groom' | 'both'
   if (!['bride', 'groom', 'both'].includes(side)) return { error: 'Please choose who you know: bride, groom or both.' }
   const category_id = formData.get('category_id') as string
@@ -187,6 +203,11 @@ export async function submitRsvp(slug: string, _prev: RsvpState, formData: FormD
     }
     // Not a redirect: Next ignores one that only changes this page's query
     return { error: null, saved: true }
+  }
+
+  // Each new reply sends an email, so cap them per address and per wedding
+  if (!(await withinLimit(`rsvp-email:${email}`, 5, 86400)) || !(await withinLimit(`rsvp-wedding:${wedding.id}`, 400, 86400))) {
+    return { error: TOO_MANY }
   }
 
   const { data: guest, error } = await supabase

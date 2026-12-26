@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { myWeddingId } from '@/lib/myWedding'
+import { getWeddingPlanInfo } from '@/lib/plans'
 
 export async function saveRegistryItem(formData: FormData) {
   const supabase = createClient()
@@ -19,7 +20,12 @@ export async function saveRegistryItem(formData: FormData) {
   const description = (formData.get('description') as string) || null
   const price = parseFloat(formData.get('price') as string)
   const currency = (formData.get('currency') as string) || 'NGN'
-  const checkout_link = (formData.get('checkout_link') as string) || null
+  // Web links only; a bare "jumia.com.ng/…" gets https added
+  const rawLink = ((formData.get('checkout_link') as string) || '').trim()
+  const checkout_link = !rawLink ? null
+    : /^https?:\/\//i.test(rawLink) ? rawLink
+    : /^[a-z][a-z0-9+.-]*:/i.test(rawLink) ? null
+    : `https://${rawLink}`
   const quantity_needed = parseInt(formData.get('quantity_needed') as string) || 1
   const sort_order = parseInt(formData.get('sort_order') as string) || 0
   // The photo is cropped and uploaded browser → Storage by the form; only
@@ -33,6 +39,7 @@ export async function saveRegistryItem(formData: FormData) {
       .update({ name, description, price, currency, checkout_link, quantity_needed, sort_order, ...(image_url ? { image_url } : {}) })
       .eq('id', id).eq('wedding_id', wedding.id)
   } else {
+    if ((await getWeddingPlanInfo(wedding.id)).atCap.registryItems) return
     await supabase.from('registry_items')
       .insert({ wedding_id: wedding.id, name, description, price, currency, checkout_link, quantity_needed, sort_order, ...(image_url ? { image_url } : {}) })
   }

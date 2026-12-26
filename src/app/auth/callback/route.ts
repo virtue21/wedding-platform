@@ -11,7 +11,9 @@ export async function GET(request: Request) {
   // that requested the link, so cross-device resets fail without this.
   const tokenHash = searchParams.get('token_hash')
   const type = searchParams.get('type') as EmailOtpType | null
-  const next = searchParams.get('next') ?? '/admin'
+  // Only paths on this site: "@evil.com" or "//evil.com" would leave it
+  const requested = searchParams.get('next') ?? '/admin'
+  const next = /^\/(?![\/\\])/.test(requested) ? requested : '/admin'
 
   const supabase = createClient()
   let authError: string | null = null

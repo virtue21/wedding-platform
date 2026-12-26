@@ -1,3 +1,4 @@
+import { safeMessage } from '@/lib/safeMessage'
 import Link from 'next/link'
 import { forgotPassword } from '../actions'
 
@@ -10,9 +11,9 @@ export default function ForgotPasswordPage({ searchParams }: { searchParams: { e
       <h2 className="font-serif text-2xl text-stone-800 mb-1">Reset your password</h2>
       <p className="text-sm text-stone-400 mb-7">We&apos;ll send a reset link to your email</p>
 
-      {searchParams.error && (
+      {safeMessage(searchParams.error) && (
         <div className="mb-5 p-3.5 bg-red-50 border border-red-100 rounded-xl text-sm text-red-600">
-          {searchParams.error}
+          {safeMessage(searchParams.error)}
         </div>
       )}
 

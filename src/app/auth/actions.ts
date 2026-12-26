@@ -4,7 +4,10 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
-import { SUPERADMIN_COOKIE, SUPERADMIN_COOKIE_MAX_AGE, createSessionToken } from '@/lib/superadmin-session'
+import { SUPERADMIN_COOKIE, SUPERADMIN_COOKIE_MAX_AGE, createPendingToken, createSessionToken, isValidPending } from '@/lib/superadmin-session'
+import { TOO_MANY, clientIp, withinLimit } from '@/lib/abuse'
+import { validTotp } from '@/lib/totp'
+import { logAudit } from '@/lib/audit'
 
 // Turn Supabase auth errors into plain messages. Raw provider text is never
 // shown or put in the URL; unknown errors get a generic message and are logged.
@@ -43,12 +46,8 @@ export async function signUp(formData: FormData) {
     return redirect(`/auth/signup?error=${encodeURIComponent(msg)}`)
   }
 
-  // Supabase's anti-enumeration protection means duplicate emails don't return
-  // an error — the identities array is empty instead. Detect and surface it.
-  if (data.user && data.user.identities?.length === 0) {
-    return redirect(`/auth/signup?error=${encodeURIComponent('An account with this email already exists. Sign in instead.')}`)
-  }
-
+  // An existing email gets no session and no error, so it lands on the same
+  // "check your inbox" screen as a new one
   // Supabase returns a session immediately if email confirmation is disabled.
   // If confirmation is enabled, session is null — show the check-your-email screen.
   if (!data.session) {
@@ -59,23 +58,47 @@ export async function signUp(formData: FormData) {
   redirect('/setup')
 }
 
+const PENDING_COOKIE = 'sa_pending'
+const cookieBase = { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax' as const }
+
+async function startSuperadminSession(): Promise<never> {
+  cookies().set(SUPERADMIN_COOKIE, await createSessionToken(), {
+    ...cookieBase, maxAge: SUPERADMIN_COOKIE_MAX_AGE, path: '/superadmin',
+  })
+  await logAudit({ actorType: 'superadmin' as never, action: 'superadmin.login', detail: { ip: clientIp() } })
+  redirect('/superadmin')
+}
+
+export async function verifyAdminCode(formData: FormData) {
+  const secret = process.env.SUPERADMIN_TOTP_SECRET
+  const ok = secret
+    && await withinLimit(`totp:${clientIp()}`, 6, 900)
+    && await isValidPending(cookies().get(PENDING_COOKIE)?.value)
+    && validTotp(secret, String(formData.get('code') ?? ''))
+  if (!ok) return redirect(`/auth/login?error=${encodeURIComponent('That code was not right. Please sign in again.')}`)
+  cookies().set(PENDING_COOKIE, '', { ...cookieBase, maxAge: 0, path: '/auth' })
+  await startSuperadminSession()
+}
+
 export async function login(formData: FormData) {
   const email = formData.get('email') as string
   const password = formData.get('password') as string
+
+  // Counted here, not only in middleware: a server action can be posted to any path
+  if (!(await withinLimit(`login:${clientIp()}`, 20, 900))) {
+    return redirect(`/auth/login?error=${encodeURIComponent(TOO_MANY)}`)
+  }
 
   // Superadmin shortcut — no Supabase account needed
   if (
     email === process.env.SUPERADMIN_EMAIL &&
     password === process.env.SUPERADMIN_PASSWORD
   ) {
-    cookies().set(SUPERADMIN_COOKIE, await createSessionToken(), {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: SUPERADMIN_COOKIE_MAX_AGE,
-      path: '/superadmin',
-    })
-    redirect('/superadmin')
+    if (process.env.SUPERADMIN_TOTP_SECRET) {
+      cookies().set(PENDING_COOKIE, await createPendingToken(), { ...cookieBase, maxAge: 300, path: '/auth' })
+      redirect('/auth/verify-admin')
+    }
+    await startSuperadminSession()
   }
 
   const supabase = createClient()

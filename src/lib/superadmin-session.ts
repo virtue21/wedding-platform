@@ -44,3 +44,15 @@ export async function isValidSession(cookieValue: string | undefined): Promise<b
     return false
   }
 }
+
+/** Password accepted, one-time code still to come. Valid for five minutes. */
+export async function createPendingToken(): Promise<string> {
+  const exp = String(Date.now() + 5 * 60 * 1000)
+  return `${exp}.${await sign(`pending:${exp}`)}`
+}
+
+export async function isValidPending(cookieValue: string | undefined): Promise<boolean> {
+  const [exp, sig] = (cookieValue ?? '').split('.')
+  if (!exp || !sig || !/^\d+$/.test(exp) || Number(exp) < Date.now()) return false
+  return safeEqual(sig, await sign(`pending:${exp}`))
+}

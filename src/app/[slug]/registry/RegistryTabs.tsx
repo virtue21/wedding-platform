@@ -120,9 +120,9 @@ export default function RegistryTabs({ weddingId, paymentMethods, items: initial
                     </p>
 
                     <div className="mt-3 flex flex-wrap gap-3 items-start">
-                      {item.checkout_link && !isClaimed && (
+                      {/^https?:\/\//i.test(item.checkout_link ?? '') && !isClaimed && (
                         <a
-                          href={item.checkout_link}
+                          href={item.checkout_link ?? undefined}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-xs font-medium px-3 py-1.5 border border-stone-200 rounded-lg text-stone-700 hover:border-stone-300 hover:text-stone-900 transition-colors"

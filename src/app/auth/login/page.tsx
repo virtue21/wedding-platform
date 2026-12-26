@@ -1,3 +1,4 @@
+import { safeMessage } from '@/lib/safeMessage'
 import Link from 'next/link'
 import LoginForm from './LoginForm'
 
@@ -21,13 +22,13 @@ export default function LoginPage({ searchParams }: { searchParams: { error?: st
 
           {(searchParams.confirmed || searchParams.success) && (
             <div className="mb-5 p-3.5 bg-green-50 border border-green-100 rounded-xl text-sm text-green-700 font-medium">
-              {searchParams.success ?? 'Email confirmed! Sign in to start planning.'}
+              {safeMessage(searchParams.success) ?? 'Email confirmed! Sign in to start planning.'}
             </div>
           )}
 
-          {searchParams.error && (
+          {safeMessage(searchParams.error) && (
             <div className="mb-5 p-3.5 bg-red-50 border border-red-100 rounded-xl text-sm text-red-600">
-              {searchParams.error}
+              {safeMessage(searchParams.error)}
             </div>
           )}
 

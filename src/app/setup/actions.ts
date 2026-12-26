@@ -48,13 +48,13 @@ export async function saveWeddingSetup(formData: FormData) {
   if (existing) {
     const { error } = await supabase.from('weddings').update(payload).eq('id', existing.id)
     if (error) {
-      const msg = error.message.includes('unique') ? 'That URL slug is already taken. Please choose another.' : error.message
+      const msg = error.message.includes('unique') ? 'That URL slug is already taken. Please choose another.' : 'Could not save your details. Please try again.'
       return redirect(`/setup?error=${encodeURIComponent(msg)}`)
     }
   } else {
     const { error } = await supabase.from('weddings').insert({ user_id: user.id, ...payload })
     if (error) {
-      const msg = error.message.includes('unique') ? 'That URL slug is already taken. Please choose another.' : error.message
+      const msg = error.message.includes('unique') ? 'That URL slug is already taken. Please choose another.' : 'Could not save your details. Please try again.'
       return redirect(`/setup?error=${encodeURIComponent(msg)}`)
     }
 
@@ -148,7 +148,7 @@ export async function uploadCoverImage(formData: FormData) {
   const path = `${user.id}/cover.${ext}`
 
   const { error: uploadError } = await supabase.storage.from('cover-images').upload(path, file, { upsert: true })
-  if (uploadError) return redirect(`/setup?error=${encodeURIComponent(uploadError.message)}`)
+  if (uploadError) return redirect(`/setup?error=${encodeURIComponent('Could not upload that image. Please try again.')}`)
 
   const { data: { publicUrl } } = supabase.storage.from('cover-images').getPublicUrl(path)
   await supabase.from('weddings').update({ cover_image_url: publicUrl }).eq('user_id', user.id)

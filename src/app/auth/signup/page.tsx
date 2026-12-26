@@ -1,3 +1,4 @@
+import { safeMessage } from '@/lib/safeMessage'
 import Link from 'next/link'
 import Image from 'next/image'
 import SignupForm from './SignupForm'
@@ -39,9 +40,9 @@ export default function SignUpPage({ searchParams }: { searchParams: { error?: s
           <h2 className="font-serif text-3xl text-stone-800 mb-1">Start Planning Your Wedding</h2>
           <p className="text-sm text-stone-400 mb-8">Create your account to get started.</p>
 
-          {searchParams.error && (
+          {safeMessage(searchParams.error) && (
             <div className="mb-5 p-3.5 bg-red-50 border border-red-100 rounded-xl text-sm text-red-600">
-              {searchParams.error}
+              {safeMessage(searchParams.error)}
             </div>
           )}
 

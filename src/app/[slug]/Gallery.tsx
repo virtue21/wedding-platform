@@ -258,7 +258,7 @@ export function GalleryViewer({ photos, start, coupleNames, allowSave = true, on
       a.remove()
       setTimeout(() => URL.revokeObjectURL(url), 2000)
     } catch {
-      window.open(photo.image_url, '_blank')
+      if (photo.image_url.startsWith('https://')) window.open(photo.image_url, '_blank', 'noopener')
     } finally { setBusy(null) }
   }
 

@@ -2,6 +2,7 @@
 
 import { createAdminClient } from '@/lib/supabase/admin'
 import { readGuestCookie } from '@/lib/guestCookie'
+import { TOO_MANY, clientIp, hasLink, withinLimit } from '@/lib/abuse'
 
 export type ClaimResult =
   | { ok: true }
@@ -17,6 +18,9 @@ export async function claimGift(
   if (!name || name.length > 120 || (phone?.length ?? 0) > 32) {
     return { ok: false, error: 'Please enter your name (up to 120 characters).' }
   }
+
+  if (hasLink(name)) return { ok: false, error: 'Please enter your name without web addresses.' }
+  if (!(await withinLimit(`claim:${clientIp()}`, 20, 3600))) return { ok: false, error: TOO_MANY }
 
   const supabase = createAdminClient()
   const { data: item } = await supabase.from('registry_items').select('wedding_id').eq('id', itemId).maybeSingle()
@@ -62,6 +66,8 @@ export async function submitReceipt(formData: FormData): Promise<ReceiptResult> 
 
   if (!file || file.size === 0) return { ok: false, error: 'Please attach your receipt screenshot.' }
   if (file.size > 5 * 1024 * 1024) return { ok: false, error: 'File must be under 5 MB.' }
+
+  if (!(await withinLimit(`receipt:${clientIp()}`, 15, 3600))) return { ok: false, error: TOO_MANY }
 
   // Both ids come from the page, so check they belong together
   const { data: wedding } = await supabase.from('weddings').select('id').eq('id', wedding_id).maybeSingle()

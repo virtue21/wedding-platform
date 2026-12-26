@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { startMomentUpload, finishMomentUpload } from './guestActions'
 import type { WeddingPhoto } from '@/lib/supabase/database.types'
 
 type Props = {
@@ -77,25 +78,15 @@ export default function PhotosSection({ weddingId, initialPhotos, momentsCap, mo
     setUploading(true)
     setUploadError(null)
     const sb = createClient()
-    const ext = previewFile.name.split('.').pop() ?? 'jpg'
-    const path = `${weddingId}/${Date.now()}.${ext}`
-    const { error: storageError } = await sb.storage.from('wedding-moments').upload(path, previewFile)
-    if (storageError) {
-      setUploading(false)
-      setUploadError(`Storage error: ${storageError.message}`)
-      return
-    }
-    const { data: { publicUrl } } = sb.storage.from('wedding-moments').getPublicUrl(path)
-    const { data: inserted, error: dbError } = await sb.from('wedding_photos').insert({
-      wedding_id: weddingId,
-      uploader_name: uploaderName.trim() || null,
-      photo_url: publicUrl,
-    }).select('id').single()
-    if (dbError) {
-      setUploading(false)
-      setUploadError(`Database error: ${dbError.message}`)
-      return
-    }
+    const fail = (message: string) => { setUploading(false); setUploadError(message) }
+    const slot = await startMomentUpload(weddingId, previewFile.type).catch(() => ({ error: 'Upload failed. Please try again.' }))
+    if ('error' in slot) return fail(slot.error)
+    const { error: storageError } = await sb.storage.from('wedding-moments')
+      .uploadToSignedUrl(slot.path, slot.token, previewFile, { contentType: previewFile.type })
+    if (storageError) return fail('Upload failed. Please try again.')
+    const saved = await finishMomentUpload(weddingId, slot.path, uploaderName).catch(() => ({ error: 'Upload failed. Please try again.', id: undefined }))
+    if (saved.error) return fail(saved.error)
+    const inserted = { id: saved.id }
     // Mirror to the couple's Google Drive folder — fire-and-forget
     if (inserted?.id) {
       fetch('/api/drive/mirror', {

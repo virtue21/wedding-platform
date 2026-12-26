@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { myWeddingId } from '@/lib/myWedding'
+import { getWeddingPlanInfo } from '@/lib/plans'
 import { redirect } from 'next/navigation'
 
 export async function saveTable(formData: FormData) {
@@ -23,6 +24,7 @@ export async function saveTable(formData: FormData) {
   if (id) {
     await supabase.from('seat_tables').update({ label, capacity }).eq('id', id).eq('wedding_id', wedding.id)
   } else {
+    if ((await getWeddingPlanInfo(wedding.id)).atCap.tables) return
     await supabase.from('seat_tables').insert({ wedding_id: wedding.id, label, capacity, sort_order, category_id, subcategory_id })
   }
   revalidatePath('/admin/tables')

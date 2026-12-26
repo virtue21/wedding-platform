@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { useFormState, useFormStatus } from 'react-dom'
 import PhoneInput from './PhoneInput'
+import Turnstile from '@/components/Turnstile'
 import SideAndCategory from './SideAndCategory'
 import type { RsvpState } from './actions'
 import type { RelationshipCategory, RelationshipSubcategory } from '@/lib/supabase/database.types'
@@ -100,7 +101,14 @@ export default function RsvpForm({ action, brideCategories, groomCategories, sub
             initial={existing}
           />
 
+          <Turnstile resetOn={state} />
+
           <SubmitButton editing={!!existing} />
+
+          <p className="text-center text-xs leading-relaxed text-stone-500">
+            Your details are shared with the couple to plan their day and send you wedding emails.{' '}
+            <a href="/privacy" className="underline underline-offset-2">Privacy policy</a>
+          </p>
         </form>
       </div>
     </>

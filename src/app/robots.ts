@@ -34,7 +34,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: '*',
-        allow: ['/$', '/?', '/_next/', '/og-image.png', '/favicon', '/icon.svg', '/apple-touch-icon.png', '/android-chrome-'],
+        allow: ['/$', '/privacy', '/terms', '/?', '/_next/', '/og-image.png', '/favicon', '/icon.svg', '/apple-touch-icon.png', '/android-chrome-'],
         disallow: '/',
       },
       {

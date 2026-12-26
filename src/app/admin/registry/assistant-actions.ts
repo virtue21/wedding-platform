@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
+import { getWeddingPlanInfo } from '@/lib/plans'
 import {
   buildSuggestions,
   representativePrice,
@@ -102,6 +103,10 @@ export async function acceptSuggestions(
     quantity_needed: 1,
     sort_order: sortOrder++,
   }))
+
+  const { caps, usage } = await getWeddingPlanInfo(wedding.id)
+  if (caps.registryItems !== null) rows.splice(Math.max(0, caps.registryItems - usage.registryItems))
+  if (!rows.length) return { ok: false, added: 0, error: 'Your plan’s registry limit is reached.' }
 
   const { error } = await supabase.from('registry_items').insert(rows)
   if (error) {

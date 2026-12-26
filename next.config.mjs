@@ -11,16 +11,13 @@ const nextConfig = {
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         // Other sites can't put the dashboard or a couple's bank details in a frame
         { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+        { key: 'Content-Security-Policy', value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'" },
+        { key: 'Permissions-Policy', value: 'camera=(), microphone=(), payment=(), geolocation=(self)' },
       ],
     }]
   },
   images: {
     remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'bciyggpbotsqypaylkgy.supabase.co',
-        pathname: '/storage/v1/object/public/**',
-      },
       {
         protocol: 'https',
         hostname: 'images.unsplash.com',
