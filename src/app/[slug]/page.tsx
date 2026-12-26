@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { getWeddingEntitlements } from '@/lib/subscription'
 import { getCoupleNames } from '@/lib/coupleNames'
 import { getRsvpClosedReason } from '@/lib/rsvpStatus'
@@ -27,7 +28,8 @@ export default async function WeddingPage({
   searchParams: { rsvp?: string; tab?: string }
 }) {
   const supabase = createClient()
-  const { data: wedding } = await supabase
+  // Wedding rows aren't publicly readable; the server looks this one up
+  const { data: wedding } = await createAdminClient()
     .from('weddings').select('*').eq('slug', params.slug).single() as { data: WeddingRow | null }
   if (!wedding) notFound()
 
@@ -50,6 +52,16 @@ export default async function WeddingPage({
   const effectiveWedding: WeddingRow = {
     ...wedding,
     rsvp_enabled: (wedding.rsvp_enabled ?? false) && subActive,
+    // Everything passed to the page is visible in the browser
+    user_id: '',
+    // Not in the generated row type, but present in the database
+    ...({ drive_folder_id: null, drive_folder_url: null } as object),
+    bank_name: null,
+    bank_code: null,
+    account_number: null,
+    account_name: null,
+    crypto_chain: null,
+    crypto_address: null,
   }
   const rsvpClosed = !!(await getRsvpClosedReason(wedding, entitlements.guestCap))
   const momentsCount: number = photosResult.count ?? (photosResult.data ?? []).length

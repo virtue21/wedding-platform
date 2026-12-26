@@ -24,7 +24,7 @@ export default async function RsvpPage({
 }) {
   const supabase = createClient()
 
-  const { data: wedding } = await supabase
+  const { data: wedding } = await createAdminClient()
     .from('weddings').select('*').eq('slug', params.slug).single() as { data: WeddingRow | null }
 
   if (!wedding) notFound()

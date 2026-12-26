@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { getCoupleNames } from '@/lib/coupleNames'
 import GuestMusic from './GuestMusic'
 import './guest-theme.css'
@@ -7,7 +7,7 @@ import './guest-theme.css'
 // Link preview (WhatsApp, iMessage, Instagram, X…): the couple's names,
 // date and venue, with their cover photo as the big image.
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
-  const supabase = createClient()
+  const supabase = createAdminClient()
   const { data: w } = await supabase
     .from('weddings')
     .select('user_id, wedding_date, venue_name, cover_image_url')
@@ -50,7 +50,7 @@ export default async function GuestLayout({
   children: React.ReactNode
   params: { slug: string }
 }) {
-  const supabase = createClient()
+  const supabase = createAdminClient()
   const { data } = await supabase
     .from('weddings').select('music_url').eq('slug', params.slug).maybeSingle()
 

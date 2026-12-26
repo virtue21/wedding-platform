@@ -17,7 +17,7 @@ export default async function RegistryPage({
 }) {
   const supabase = createClient()
 
-  const { data: wedding } = await supabase
+  const { data: wedding } = await createAdminClient()
     .from('weddings')
     .select('*')
     .eq('slug', params.slug)

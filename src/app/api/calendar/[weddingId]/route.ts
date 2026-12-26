@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { getCoupleNames } from '@/lib/coupleNames'
 import { NextResponse } from 'next/server'
 
@@ -9,7 +9,7 @@ export async function GET(
   _req: Request,
   { params }: { params: { weddingId: string } }
 ) {
-  const supabase = createClient()
+  const supabase = createAdminClient()
 
   const { data: wedding } = await supabase
     .from('weddings')

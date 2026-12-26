@@ -2,6 +2,7 @@
 
 import { useState, useRef } from 'react'
 import { submitReceipt } from './actions'
+import { shrinkImage } from '@/lib/shrinkImage'
 import type { WeddingPaymentMethod } from '@/lib/supabase/database.types'
 
 type Props = {
@@ -97,11 +98,21 @@ export default function BankDetails({ weddingId, paymentMethods, itemId, price, 
     e.preventDefault()
     setSubmitting(true); setError('')
     const fd = new FormData(e.currentTarget)
+    const receipt = fd.get('receipt')
+    if (receipt instanceof File && receipt.size) {
+      const small = await shrinkImage(receipt)
+      if (small.size > 3.5 * 1024 * 1024) {
+        setSubmitting(false)
+        setError('That photo is too large. Please take a screenshot of it and upload that.')
+        return
+      }
+      fd.set('receipt', small)
+    }
     fd.set('wedding_id', weddingId)
     if (itemId) fd.set('registry_item_id', itemId)
     if (finalAmount) fd.set('amount', String(finalAmount))
     fd.set('currency', selectedMethod?.currency ?? 'NGN')
-    const result = await submitReceipt(fd)
+    const result = await submitReceipt(fd).catch(() => ({ ok: false as const, error: 'Upload failed. Please check your connection and try again.' }))
     setSubmitting(false)
     if (!result.ok) { setError(result.error); return }
     setStep('done')
@@ -110,7 +121,7 @@ export default function BankDetails({ weddingId, paymentMethods, itemId, price, 
   function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0]
     if (!f) return
-    if (f.size > 5 * 1024 * 1024) { alert('File must be under 5 MB.'); e.target.value = ''; return }
+    if (f.size > 10 * 1024 * 1024) { alert('File must be under 10 MB.'); e.target.value = ''; return }
     setPreview(URL.createObjectURL(f))
   }
 
@@ -288,7 +299,7 @@ export default function BankDetails({ weddingId, paymentMethods, itemId, price, 
               {preview
                 // eslint-disable-next-line @next/next/no-img-element
                 ? <img src={preview} alt="Receipt" className="w-full h-full object-contain" />
-                : <div className="text-center p-4"><p className="text-2xl mb-1">📎</p><p className="text-xs text-stone-400">Tap to attach screenshot</p><p className="text-xs text-stone-300 mt-0.5">JPG, PNG · max 5 MB</p></div>
+                : <div className="text-center p-4"><p className="text-2xl mb-1">📎</p><p className="text-xs text-stone-400">Tap to attach screenshot</p><p className="text-xs text-stone-300 mt-0.5">JPG, PNG · max 10 MB</p></div>
               }
             </div>
             <input ref={fileRef} name="receipt" type="file" accept="image/jpeg,image/png,image/webp" required className="hidden" onChange={handleFile} />

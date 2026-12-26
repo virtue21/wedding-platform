@@ -1,16 +1,9 @@
 import { trustedOrigin } from '@/lib/appOrigin'
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient as createServiceClient } from '@supabase/supabase-js'
-import type { Database } from '@/lib/supabase/database.types'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { activatePlan } from '@/lib/activatePlan'
 import { sendPaymentConfirmationEmail } from '@/lib/email/sendPaymentConfirmation'
 import { logAudit } from '@/lib/audit'
-
-function serviceClient() {
-  return createServiceClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  )
-}
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
@@ -44,24 +37,31 @@ export async function GET(req: NextRequest) {
   // of minutes — an RLS-gated write would then silently fail (its result
   // was never even checked), while everything after it, including the
   // "payment confirmed" email, kept firing regardless.
-  const sb = serviceClient()
+  const sb = createAdminClient()
 
-  const { error: subError } = await sb.from('wedding_subscriptions').upsert({
-    wedding_id,
-    plan_id,
-    paystack_reference: reference,
-    status: 'active',
-    amount_paid: amountKobo,
-    activated_at: new Date().toISOString(),
-  }, { onConflict: 'wedding_id' })
-
-  if (subError) {
-    console.error('[Paystack callback] Failed to activate subscription:', subError, { wedding_id, plan_id, reference })
+  let decision
+  try {
+    decision = await activatePlan(sb, wedding_id, plan_id, {
+      reference,
+      amount: amountKobo,
+      currency: data.data.currency,
+      paidAt: data.data.paid_at ?? null,
+    })
+  } catch (err) {
+    console.error('[Paystack callback] Failed to activate subscription:', err, { wedding_id, plan_id, reference })
     return NextResponse.redirect(`${baseUrl}/admin/plans?error=activation_failed`)
   }
+  if (decision === 'underpaid') return NextResponse.redirect(`${baseUrl}/admin/plans?error=activation_failed`)
+  // An old link: nothing changes and nothing is sent again
+  if (decision === 'stale') return NextResponse.redirect(`${baseUrl}/admin/plans`)
 
-  // Enable RSVP automatically on subscription activation
-  await sb.from('weddings').update({ rsvp_enabled: true }).eq('id', wedding_id)
+  // The webhook may have activated first, so go by whether this payment has
+  // been logged and emailed, not by who switched the plan on
+  const { count: logged } = await sb.from('audit_logs' as never)
+    .select('*', { count: 'exact', head: true })
+    .eq('action', 'payment.activated')
+    .eq('detail->>reference', reference)
+  if (logged) return NextResponse.redirect(`${baseUrl}/admin/plans?success=true`)
 
   await logAudit({
     actorType: 'couple',

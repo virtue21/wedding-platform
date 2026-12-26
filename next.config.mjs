@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  // Receipt photos are sent through a server action, which stops at 1 MB by default
+  experimental: { serverActions: { bodySizeLimit: '4mb' } },
   async headers() {
     return [{
       source: '/:path*',

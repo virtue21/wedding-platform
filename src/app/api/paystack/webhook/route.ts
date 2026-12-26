@@ -3,6 +3,8 @@ import crypto from 'crypto'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import type { Database } from '@/lib/supabase/database.types'
 import { sendRefundEmail } from '@/lib/email/sendRefund'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { activatePlan } from '@/lib/activatePlan'
 
 function serviceClient() {
   return createServiceClient<Database>(
@@ -11,30 +13,21 @@ function serviceClient() {
   )
 }
 
-async function handleChargeSuccess(sb: ReturnType<typeof serviceClient>, event: { data: Record<string, unknown> }) {
-  const { reference, amount, metadata } = event.data as { reference: string; amount?: number; metadata?: { wedding_id?: string; plan_id?: string } }
+async function handleChargeSuccess(event: { data: Record<string, unknown> }) {
+  const { reference, amount, currency, paid_at, metadata } = event.data as {
+    reference: string; amount?: number; currency?: string; paid_at?: string
+    metadata?: { wedding_id?: string; plan_id?: string }
+  }
   if (!metadata?.wedding_id || !metadata?.plan_id) return true
-  // Service role — this is Paystack calling us server-to-server with no
-  // user session at all, so the request-scoped client used here
-  // previously had no auth.uid() to satisfy the owner-write RLS policy.
-  // Its upsert failed on every single invocation, silently, since the
-  // result was never checked.
-  const { error } = await sb.from('wedding_subscriptions').upsert({
-    wedding_id: metadata.wedding_id,
-    plan_id: metadata.plan_id,
-    paystack_reference: reference,
-    status: 'active',
-    // Without this, a couple activated by webhook alone has no amount on file,
-    // and any partial refund would look like a full one and cancel their plan.
-    ...(typeof amount === 'number' ? { amount_paid: amount } : {}),
-    activated_at: new Date().toISOString(),
-  }, { onConflict: 'wedding_id' })
-  if (error) {
+  try {
+    await activatePlan(createAdminClient(), metadata.wedding_id, metadata.plan_id, {
+      reference, amount: amount ?? 0, currency: currency ?? '', paidAt: paid_at ?? null,
+    })
+    return true
+  } catch (error) {
     console.error('[Paystack webhook] Failed to activate subscription:', error, { wedding_id: metadata.wedding_id, plan_id: metadata.plan_id, reference })
     return false
   }
-  await sb.from('weddings').update({ rsvp_enabled: true }).eq('id', metadata.wedding_id)
-  return true
 }
 
 // A refund carries no wedding_id metadata of its own — it's tied back to
@@ -124,7 +117,7 @@ export async function POST(req: NextRequest) {
   if (event.event === 'charge.success') {
     // A non-200 makes Paystack retry, so a brief database problem can't leave
     // a couple charged but not activated.
-    if (!(await handleChargeSuccess(sb, event))) {
+    if (!(await handleChargeSuccess(event))) {
       return NextResponse.json({ error: 'Activation failed' }, { status: 500 })
     }
   } else if (event.event === 'refund.processed') {
